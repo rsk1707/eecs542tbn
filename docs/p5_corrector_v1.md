@@ -25,6 +25,9 @@ IoU < 0.75, good = start >= 0.75, harm = final < start - 0.01. All numbers from 
 - The perturbed eval boxes come from the training distribution (P4's TRAIN_RANGES): RQ2 (real detector boxes) is untested.
 - Quality head on held-out training images: MAE 0.085, Pearson 0.88, failure AUROC 0.94 (`p5v1_train_0/final_val.json`).
 - Calibration (`p5v1_calib_0`): error threshold 0.7, tau 0.67; held-out harm on good masks 4.8% vs 21.7% without the gate.
+- **Without logit feedback** (`p5v1_eval_0_nofb`; thresholds 0.3 / 0.6 from the same calibration): clean-box failures
+  -0.000 (ideal click without feedback +0.063, as in RQ0), harm on good 1.9%; perturbed failures +0.080, harm 2.9%.
+  The go/no-go fails on clean boxes without feedback, so feedback is required for the clean-box gain.
 
 Figures (`scripts/p5_figures_v1.py`): `v1_tradeoff.png` (gain vs harm per method), `v1_bars.png`, `v1_severity.png`
 (gain and click rate vs prompt-box IoU), `v1_calibration.png`.

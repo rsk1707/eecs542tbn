@@ -1,0 +1,4 @@
+source,method,delta_fail,best_rule,best_rule_delta,oracle_delta,harm_good_pct,beats_rules,harm_ok,go
+all,corrector_v1,0.0693,b2_multimask,0.034,0.1276,2.3755,True,True,True
+gt,corrector_v1,-0.0002,b3_unc_click,0.0088,0.0629,1.8917,False,True,False
+perturbed,corrector_v1,0.0804,b2_multimask,0.0399,0.138,2.924,True,True,True
