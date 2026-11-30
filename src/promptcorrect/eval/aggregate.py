@@ -117,6 +117,8 @@ def all_tables(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
             "harm_by_start": harm_table(df, by=("prompt_origin", "start", "method")),
             "harm_by_start_size": harm_table(df, by=("prompt_origin", "start", "size_bin", "method")),
         }
+        if df.novelty.nunique() > 1:  # seen vs unseen categories (RQ3)
+            tables["harm_by_start_novelty"] = harm_table(df, by=("prompt_origin", "novelty", "start", "method"))
         if df.pert_type.notna().any():
             tables["harm_by_start_pert"] = harm_table(df, by=("prompt_origin", "pert_type", "start", "method"))
     if (df.method == "oracle_clicks").any():

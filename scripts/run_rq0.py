@@ -69,7 +69,8 @@ def main() -> None:
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--records", default="objects_val.jsonl", help="relative to data_root")
     ap.add_argument("--annotations", default="coco/annotations/instances_val2017.json", help="relative to data_root")
-    ap.add_argument("--images", default="coco/val2017", help="relative to data_root")
+    ap.add_argument("--images", nargs="+", default=["coco/val2017"],
+                    help="relative to data_root; LVIS val needs coco/train2017 coco/val2017")
     ap.add_argument("--detections", default="detections/{}/val.jsonl", help="relative to cache_root; {} = detector")
     ap.add_argument("--sources", nargs="+", default=list(SOURCES), choices=SOURCES)
     ap.add_argument("--methods", nargs="+", default=["oracle_clicks"], choices=("oracle_clicks",) + BASELINES,
@@ -103,14 +104,14 @@ def main() -> None:
         Sam3Segmenter,  # GPU deps only past this point
     )
 
-    images = rooted_path(args.paths, "data_root", args.images)
+    images = [rooted_path(args.paths, "data_root", d) for d in args.images]
     policies, corrector_info = load_policies(args.paths, args, feedback=not args.no_prev_mask)
-    segmenter = Sam3Segmenter(image_dirs=[images], track_presence=False)
+    segmenter = Sam3Segmenter(image_dirs=images, track_presence=False)
     t0 = time.time()
     rows = run_rq0(segmenter, records, annotations, detections, run_id=args.run_id, sources=tuple(args.sources),
                    methods=tuple(args.methods), max_clicks=args.max_clicks, use_prev_mask=not args.no_prev_mask,
                    max_images=args.max_images, seed=args.seed, policies=policies,
-                   load_image=load_coco_image([images]))
+                   load_image=load_coco_image(images))
     seconds = time.time() - t0
 
     write_results(rows, out_dir)

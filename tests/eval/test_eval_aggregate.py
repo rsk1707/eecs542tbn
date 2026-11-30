@@ -66,3 +66,12 @@ def test_step_curve_is_raw_not_best_so_far():
 
 def test_all_tables_runs():
     assert {"failure", "noc_failures", "harm", "click_curve_failures", "methods"} <= set(all_tables(_df()))
+
+
+def test_all_tables_splits_by_novelty_when_present():
+    rows = [_r("a", "gt", "oracle_clicks", 0, 0.6), _r("a", "gt", "oracle_clicks", 1, 0.8),
+            ResultRow(run_id="r", obj_id="b", image_id=1, method="oracle_clicks", step=0, iou=0.9, boundary_iou=0.9,
+                      prompt_origin="gt", size_bin="small", novelty="unseen")]
+    t = all_tables(to_frame(rows))["harm_by_start_novelty"]
+    assert t.loc[("gt", "seen", "<0.75", "oracle_clicks"), "mean_gain"] == pytest.approx(0.2)
+    assert "harm_by_start_novelty" not in all_tables(_df())
