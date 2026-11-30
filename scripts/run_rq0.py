@@ -35,7 +35,7 @@ def load_policies(paths, args, feedback: bool) -> tuple[dict, dict]:
     from promptcorrect.corrector.policy import CorrectorPolicy
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    runs = lambda *p: rooted_path(paths, "runs_root", *p)
+    runs = lambda run, *p: rooted_path(paths, "runs_root", run).joinpath(*p)
     crop = lambda d: json.loads(runs(json.loads((d / "manifest.json").read_text())["samples"], "manifest.json").read_text())
     pols, info = {}, {}
     if args.corrector_train_run:

@@ -85,3 +85,35 @@ def test_rq0_correctors_on_detector_boxes(seg, objects, tmp_path):
     assert v1.step.max() == 2 and (v1[v1.step > 0].n_points == v1[v1.step > 0].step).all()
     assert (v2.step == 0).all() and len(v2) == len(v1[v1.step == 0])                # abstains: step 0 only
     assert set(v1[v1.prompt_origin == "grounding_dino"].obj_id) == {person.obj_id}   # matched detection only
+
+
+def test_run_rq0_script_loads_p5_policies(tmp_path):
+    """CPU check of scripts/run_rq0.py's checkpoint and calibration loading (runs before any GPU work)."""
+    import importlib.util
+    import json
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from promptcorrect.corrector.model import save_checkpoint
+
+    spec = importlib.util.spec_from_file_location("run_rq0_script", Path(__file__).parents[2] / "scripts" / "run_rq0.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    runs = tmp_path / "runs"
+    for run, quality in (("v1_train", True), ("v0_train", False)):
+        (runs / run).mkdir(parents=True)
+        save_checkpoint(CorrectorNet(base=8, quality_head=quality), runs / run / "best.pt", epoch=3)
+        (runs / run / "manifest.json").write_text(json.dumps({"samples": "samples"}))
+    (runs / "samples").mkdir()
+    (runs / "samples" / "manifest.json").write_text(json.dumps({"crop_size": 32, "context": 0.5}))
+    (runs / "calib").mkdir()
+    (runs / "calib" / "calibration.json").write_text(json.dumps({"feedback": {"err_threshold": 0.7, "tau": 0.67},
+                                                                  "nofeedback": {"err_threshold": 0.3, "tau": 0.6}}))
+    paths = tmp_path / "paths.yaml"
+    paths.write_text(f"runs_root: {runs}\n")
+    args = SimpleNamespace(corrector_train_run="v1_train", calib_run="calib", v0_train_run="v0_train")
+    pols, info = script.load_policies(paths, args, feedback=False)
+    assert set(pols) == {"corrector_v1", "corrector_v0"} and not pols["corrector_v1"].feedback
+    assert (pols["corrector_v1"].err_threshold, pols["corrector_v1"].quality_threshold) == (0.3, 0.6)
+    assert pols["corrector_v0"].quality_threshold is None and info["corrector_v1"]["epoch"] == 3
+    assert script.load_policies(paths, args, feedback=True)[0]["corrector_v1"].quality_threshold == 0.67
