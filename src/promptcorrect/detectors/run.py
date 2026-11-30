@@ -42,7 +42,7 @@ def run_grounding_dino(
         revision=revision,
     )
 
-    count = export_detections(records, output, detector=detector, load_image=resolver.load)
+    count = export_detections(records, output, detector=detector, load_image=resolver.load, log_every=25)
     git_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip())
     manifest = {
@@ -58,6 +58,12 @@ def run_grounding_dino(
         "versions": {name: importlib.metadata.version(name)
                      for name in ("torch", "transformers", "Pillow")},
     }
+    model_path = Path(model_id)
+    if model_path.is_dir():
+        manifest["local_model_files_sha256"] = {
+            path.name: file_sha256(path) for path in sorted(model_path.iterdir())
+            if path.is_file() and path.suffix in (".json", ".txt", ".safetensors", ".bin")
+        }
     with new_text_file(manifest_file) as stream:
         json.dump(manifest, stream, indent=2, allow_nan=False)
         stream.write("\n")
