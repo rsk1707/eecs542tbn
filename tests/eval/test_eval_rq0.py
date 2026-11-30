@@ -3,7 +3,7 @@ import pandas as pd
 
 from promptcorrect.data.records import encode_rle
 from promptcorrect.eval.results import read_results, write_results
-from promptcorrect.eval.rq0 import run_rq0
+from promptcorrect.eval.rq0 import ann_id, ignore_masks, run_rq0
 
 
 def _setup(objects):
@@ -56,3 +56,12 @@ def test_rq0_baselines_share_step0_and_budget(seg, objects, tmp_path):
                     max_clicks=2, log_every=0)
     r1 = [(r.obj_id, r.step, r.iou) for r in rows if r.method == "b1_random_k"]
     assert r1 == [(r.obj_id, r.step, r.iou) for r in again if r.method == "b1_random_k"]  # seeded per object
+
+
+def test_ignore_masks_works_for_lvis_ids():
+    m = np.zeros((4, 4), bool); m[:2] = True
+    anns = [dict(id=5, category_id=1, segmentation=encode_rle(m)), dict(id=6, category_id=1, segmentation=encode_rle(m)),
+            dict(id=7, category_id=2, segmentation=encode_rle(m))]
+    for prefix in ("coco", "lvis"):
+        ids = {ann_id(f"{prefix}:5")}
+        assert len(ignore_masks(anns, ids, 1, (4, 4))) == 1   # 6 only: 5 is a record, 7 another category

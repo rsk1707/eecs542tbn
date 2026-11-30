@@ -57,10 +57,16 @@ def load_detections(path: str | Path) -> dict[tuple[int, str], list[dict]]:
     return dict(out)
 
 
-def ignore_masks(anns: list[dict], record_ids: set[str], category_id: int, hw: tuple[int, int]) -> list[np.ndarray]:
-    """Same-category annotations that are not object records (crowd or size-filtered), as in COCO eval."""
+def ann_id(obj_id: str) -> str:
+    """"coco:123" / "lvis:123" -> "123", the annotation id in the source's own annotation file."""
+    return obj_id.split(":", 1)[1]
+
+
+def ignore_masks(anns: list[dict], record_ann_ids: set[str], category_id: int, hw: tuple[int, int]) -> list[np.ndarray]:
+    """Same-category annotations that are not object records (crowd or size-filtered), as in COCO eval.
+    `record_ann_ids` are the records' annotation ids (`ann_id`), so COCO and LVIS records both work."""
     return [annotation_mask(a["segmentation"], *hw) for a in anns
-            if a["category_id"] == category_id and f"coco:{a['id']}" not in record_ids]
+            if a["category_id"] == category_id and str(a["id"]) not in record_ann_ids]
 
 
 def _predict_boxes(segmenter, boxes, origin):
@@ -87,7 +93,7 @@ def run_rq0(segmenter, records, annotations: dict, detections: dict[str, dict], 
     by_image: dict[int, list[ObjectRecord]] = defaultdict(list)
     for r in records:
         by_image[r.image_id].append(r)
-    record_ids = {r.obj_id for recs in by_image.values() for r in recs}
+    record_ids = {ann_id(r.obj_id) for recs in by_image.values() for r in recs}
     anns_by_image: dict[int, list[dict]] = defaultdict(list)
     for a in annotations["annotations"]:
         anns_by_image[a["image_id"]].append(a)
