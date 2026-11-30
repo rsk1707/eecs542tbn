@@ -7,19 +7,37 @@ PRs #1 and #8 are merged. Corrector v1 (PR #10) and P4's synthetic samples
 proposals, full-data preparation, real training-failure mining, a training hook,
 and the COCO/LVIS local image resolver.
 
-**Production work is still pending.** A noninteractive SSH attempt as `shresth`
-was denied, and no shared SSH session was available. No batch jobs, production
-records, mined training failures or new evaluation results are claimed here.
-Run `ssh gl` on the local machine and complete UMich/Duo login; the existing
-ControlMaster configuration lets subsequent commands reuse that session.
+**Production update (2026-11-30):** the user completed UMich/Duo login and shared
+scratch access was verified. The full Great Lakes CPU suite passed (181 passed,
+6 skipped, job 67030991). The official-data audit passed (job 67030993): P4's
+16,693 records in 2,988 images match canonical COCO train records and exclude all
+COCO/LVIS validation images. A separate audit reproduced P5's held-out-image
+split (35,130 training / 3,885 held-out samples) and confirmed that all 80 COCO
+categories occur in the actual training samples. Small provenance artifacts are
+`data/p2_inputs.manifest.json` and `data/p5v1_category_coverage.manifest.json`.
+
+Full COCO val preparation completed (job 67031065): 5,000 selected images,
+28,391 retained objects (7,320 small / 12,392 medium / 8,679 large), at
+`$PC_ROOT/data/p2_coco_val_full_s0/`. These are dataset inventory counts, not
+evaluation results. The 20-image GPU smoke pipeline also completed: 142 objects,
+75 matched detections, 32 failures in the inclusive 0.3–0.85 range, at
+`$PC_ROOT/runs/p2_real_dino_smoke_0/` (jobs 67031016 / 67031049).
+
+Full training preparation initially stopped on a tiny zero-height COCO box
+before applying the existing O1 filter (job 67031064). The filter-order fix
+passes 182 local CPU tests; the retry uses a new output directory and immutable
+checkout (commit `1e1f251`, job 67031223). Full detector export (67031250) and
+dependent failure mining (67031260) use the same immutable checkout and P4's
+original training pool. **Completion of those full runs is still pending.**
+The category proposal remains unapproved; production LVIS labels are not claimed.
 
 | P2 task | Code/review artifact | Production requirement |
 |---|---|---|
 | COCO/LVIS categories | All 1,203 rows proposed in `data/lvis_category_proposal.json`; 50 semantic overrides versioned separately | P3/P5 agreement and per-category review |
-| Full COCO/LVIS records | Existing `prepare` command; inventory now includes novelty **by size bin** | Reviewed category file and CPU batch run |
-| Real training failures | `mine_p2_failures.py`, P3 matcher/metrics, P4 severity, exact matched prompts retained | Training detection export and scheduled inference |
+| Full COCO/LVIS records | Full COCO val complete; full-train retry running; LVIS tooling includes novelty **by size bin** | Final category review before LVIS preparation |
+| Real training failures | End-to-end smoke complete; full-pool export/mining scheduled | Verify full-run completion manifests |
 | P4/P5 consumption | `RealFailurePrompts` uses existing `prompt_fn`/`extra_meta` hooks | P4 owns real/mixed/matched variants; P5 owns retraining |
-| LVIS image resolution | `data/images.py` handles `coco_url`, both image splits and existing COCO file names | Production file-access check |
+| LVIS image resolution | `data/images.py` handles `coco_url`, both image splits and existing COCO file names; shared image access verified | LVIS integration after category review |
 
 ## Category decisions to review
 

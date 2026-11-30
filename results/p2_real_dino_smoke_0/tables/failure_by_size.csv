@@ -1,0 +1,4 @@
+prompt_origin,size_bin,n,detected,mean_iou,mean_iou_detected,mean_boundary_iou,fail@0.5,fail@0.75,fail@0.9,pred_iou,overconfidence
+grounding_dino,large,44,0.8864,0.7128,0.8042,0.5327,0.1818,0.3636,0.7045,0.9548,0.1506
+grounding_dino,medium,63,0.4603,0.3697,0.8031,0.3615,0.5714,0.6825,0.8413,0.9139,0.1108
+grounding_dino,small,35,0.2,0.1724,0.8619,0.1724,0.8,0.8286,0.9143,0.9018,0.0398

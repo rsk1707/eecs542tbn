@@ -2,8 +2,9 @@
 
 **2026-11-30 update:** PR #8 is merged. The complete semantic proposal, local
 LVIS image resolver, training-only preparation, failure miner and P4/P5 prompt
-hook are now in [`p2_completion.md`](p2_completion.md). Production runs still
-require interactive Great Lakes login; category agreement is not yet recorded.
+hook are now in [`p2_completion.md`](p2_completion.md). Great Lakes login and
+input audits passed; full COCO val and the GPU smoke pipeline completed. See
+that handoff for current full-run status. Category agreement is not yet recorded.
 
 ## Status audited 2026-11-16
 

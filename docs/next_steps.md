@@ -82,9 +82,10 @@ every consumer. Small PRs into `main`, one reviewer who skims it.
 complete category proposal, image resolver, training-only preparation, real
 failure miner and P4/P5 loading hook. P2's miner persists matched prompts using
 the existing P3 matcher, so no ResultRow change is needed for that handoff.
-Production jobs await interactive Great Lakes login; final semantic review still
-needs the P3/P5 agreement required by task 1 below. No production completion is
-claimed by the code update.
+Great Lakes login, the CPU suite and the input audit passed; full COCO val and
+the GPU smoke pipeline completed. Full-train preparation and full-pool mining
+are underway (current status: `p2_completion.md`). Final semantic review still
+needs the P3/P5 agreement required by task 1 below.
 
 1. Nov 21-23: complete the LVIS category review (`docs/p2_rq3.md`): 79 of 1,203 categories match by synset; the other 1,124 need a semantic
    decision (for example LVIS `bulldog` overlaps COCO `dog` and must not be called unseen). Agree the decisions with P3 and P5 in the channel and
