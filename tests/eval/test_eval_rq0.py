@@ -1,6 +1,9 @@
 import numpy as np
 import pandas as pd
+import torch
 
+from promptcorrect.corrector.model import CorrectorNet
+from promptcorrect.corrector.policy import CorrectorPolicy
 from promptcorrect.data.records import encode_rle
 from promptcorrect.eval.results import read_results, write_results
 from promptcorrect.eval.rq0 import ann_id, ignore_masks, run_rq0
@@ -65,3 +68,20 @@ def test_ignore_masks_works_for_lvis_ids():
     for prefix in ("coco", "lvis"):
         ids = {ann_id(f"{prefix}:5")}
         assert len(ignore_masks(anns, ids, 1, (4, 4))) == 1   # 6 only: 5 is a record, 7 another category
+
+
+def test_rq0_correctors_on_detector_boxes(seg, objects, tmp_path):
+    annotations, dets, person = _setup(objects)
+    torch.manual_seed(0)
+    net = CorrectorNet(base=8, quality_head=True)
+    pols = {"corrector_v1": CorrectorPolicy(net, "cpu", crop_size=32, err_threshold=0.0),             # always clicks
+            "corrector_v2": CorrectorPolicy(net, "cpu", crop_size=32, err_threshold=0.0, quality_threshold=-1)}  # never
+    load = lambda image_id: np.zeros((240, 320, 3), np.uint8)
+    rows = run_rq0(seg, objects, annotations, dets, run_id="demo_c", sources=("gt", "grounding_dino"),
+                   methods=("oracle_clicks",), max_clicks=2, policies=pols, load_image=load, log_every=0)
+    df = read_results(write_results(rows, tmp_path / "demo_c").parent)
+    assert (df[df.step == 0].groupby(["obj_id", "prompt_origin"]).iou.nunique() == 1).all()
+    v1, v2 = df[df.method == "corrector_v1"], df[df.method == "corrector_v2"]
+    assert v1.step.max() == 2 and (v1[v1.step > 0].n_points == v1[v1.step > 0].step).all()
+    assert (v2.step == 0).all() and len(v2) == len(v1[v1.step == 0])                # abstains: step 0 only
+    assert set(v1[v1.prompt_origin == "grounding_dino"].obj_id) == {person.obj_id}   # matched detection only

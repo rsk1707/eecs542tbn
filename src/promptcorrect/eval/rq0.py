@@ -11,6 +11,8 @@ Detections are assigned to GT objects with `match` per (image, phrase). A GT obj
 matched gets one `b0_none` step-0 row with iou 0 and `detected=False`. Box sources also get one trace
 per correction method in `methods`: step 0 = the box alone, step k = k corrections. `oracle_clicks` is
 the ideal-click upper bound; the others are P4's rule baselines (`baselines.rollout`), which see no GT.
+`policies` adds P5's correctors (`corrector.policy.CorrectorPolicy`, e.g. v1 with its learned abstain gate) as
+more methods on the same step-0 masks; a corrector that abstains has only its step-0 row.
 Every method gets the same step budget. Boundary IoU is computed at step 0 only (NaN at later steps).
 P4's baselines never feed the previous logits back, so compare them with an oracle run that uses
 `use_prev_mask=False`.
@@ -25,6 +27,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+import torch
 
 from promptcorrect.baselines.rules import Step, rollout
 from promptcorrect.data.records import annotation_mask, decode_rle
@@ -78,17 +81,22 @@ def _predict_boxes(segmenter, boxes, origin):
 
 def run_rq0(segmenter, records, annotations: dict, detections: dict[str, dict], *, run_id: str,
             sources=SOURCES, methods=("oracle_clicks",), max_clicks: int = 5, use_prev_mask: bool = True,
-            max_images: int | None = None, seed: int = 0, log_every: int = 25) -> list[ResultRow]:
+            max_images: int | None = None, seed: int = 0, log_every: int = 25,
+            policies: dict | None = None, load_image=None) -> list[ResultRow]:
     """`detections` maps a DETECTION_FILE name to a `load_detections` dict (only the ones `sources` need).
     `max_clicks` is the step budget of every method. Random baselines get a per-object seed (from `seed`
-    and the obj_id), so results do not depend on image order."""
+    and the obj_id), so results do not depend on image order. `policies` maps a corrector method name to a
+    CorrectorPolicy; it needs `load_image(image_id) -> uint8 [H, W, 3]`."""
+    policies = policies or {}
+    if policies and load_image is None:
+        raise ValueError("policies need load_image")
     unknown = set(sources) - set(SOURCES)
     if unknown:
         raise ValueError(f"unknown sources {sorted(unknown)}; choose from {SOURCES}")
     bad = [m for m in methods if m != "oracle_clicks" and m not in BASELINES]
     if bad:
         raise ValueError(f"unknown methods {bad}; choose from {('oracle_clicks',) + BASELINES}")
-    for m in methods:
+    for m in (*methods, *policies):
         check_method(m)
     by_image: dict[int, list[ObjectRecord]] = defaultdict(list)
     for r in records:
@@ -111,7 +119,8 @@ def run_rq0(segmenter, records, annotations: dict, detections: dict[str, dict], 
             add(rec, origin, "b0_none", 0, iou(mask, gt), boundary_iou(mask, gt), det_score=det_score)
             return
         prompt = Prompt(box=list(box), origin=origin)
-        logits0 = segmenter.to_full_res(out.mask_logits).float().cpu().numpy()
+        logits0_t = segmenter.to_full_res(out.mask_logits)
+        logits0 = logits0_t.float().cpu().numpy()
         mask0 = logits0 > 0
         i0, b0 = iou(mask0, gt), boundary_iou(mask0, gt)
         common = dict(det_score=det_score)
@@ -131,6 +140,20 @@ def run_rq0(segmenter, records, annotations: dict, detections: dict[str, dict], 
                 add(rec, origin, method, s.step, i0 if s.step == 0 else iou(s.mask, gt), b0 if s.step == 0 else NAN,
                     n_points=len(s.prompt.points), n_decoder_calls=s.n_decoder_calls, latency_ms=s.latency_ms,
                     pred_iou=s.output.iou_score, **common)
+        for method, pol in policies.items():
+            add(rec, origin, method, 0, i0, b0, n_decoder_calls=1, latency_ms=ms, pred_iou=out.iou_score, **common)
+            o, logits_t, points = out, logits0_t, []
+            for k in range(1, max_clicks + 1):
+                t = time.perf_counter()
+                click = pol.decide(pol.view(image_t, logits_t, prompt.box, points))
+                if click is None:  # abstain: the mask stays as it is
+                    break
+                points.append(click)
+                o = segmenter.predict([pol.next_prompt(prompt, points, o)])[0]
+                logits_t = segmenter.to_full_res(o.mask_logits)
+                add(rec, origin, method, k, iou((logits_t > 0).cpu().numpy(), gt), NAN, n_points=k,
+                    n_decoder_calls=1 + k, latency_ms=(time.perf_counter() - t) * 1000, pred_iou=o.iou_score,
+                    **common)
 
     image_ids = sorted(by_image)[:max_images]
     t0 = time.time()
@@ -139,6 +162,8 @@ def run_rq0(segmenter, records, annotations: dict, detections: dict[str, dict], 
         gts = {r.obj_id: decode_rle(r.gt_mask) for r in objs}
         hw = next(iter(gts.values())).shape
         segmenter.set_image(image_id)
+        if policies:
+            image_t = torch.from_numpy(np.array(load_image(image_id))).permute(2, 0, 1).contiguous()
 
         if "gt" in sources:
             outs, ms = _predict_boxes(segmenter, [r.gt_box for r in objs], "gt")
