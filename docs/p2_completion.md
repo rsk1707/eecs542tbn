@@ -25,16 +25,23 @@ evaluation results. The 20-image GPU smoke pipeline also completed: 142 objects,
 
 Full training preparation initially stopped on a tiny zero-height COCO box
 before applying the existing O1 filter (job 67031064). The filter-order fix
-passes 182 local CPU tests; the retry uses a new output directory and immutable
-checkout (commit `1e1f251`, job 67031223). Full detector export (67031250) and
-dependent failure mining (67031260) use the same immutable checkout and P4's
-original training pool. **Completion of those full runs is still pending.**
+passes 182 local and Great Lakes CPU tests (6 skipped; cluster job 67031467).
+The successful preparation retry (job 67031223, immutable commit `1e1f251`)
+wrote **577,832 records** from 103,287 eligible images (101,792 with retained
+objects), excluding all 15,000 overlapping LVIS-val images. Size counts are
+146,773 small / 253,276 medium / 177,783 large. Outputs are at
+`$PC_ROOT/data/p2_coco_train_full_s1/`; the small provenance manifest is
+`data/coco_train_full.manifest.json`.
+
+Full detector export (67031250), dependent failure mining (67031260), and CPU
+handoff verification (67032404) use the same immutable checkout and P4's original
+training pool. **Completion of those full mining runs is still pending.**
 The category proposal remains unapproved; production LVIS labels are not claimed.
 
 | P2 task | Code/review artifact | Production requirement |
 |---|---|---|
 | COCO/LVIS categories | All 1,203 rows proposed in `data/lvis_category_proposal.json`; 50 semantic overrides versioned separately | P3/P5 agreement and per-category review |
-| Full COCO/LVIS records | Full COCO val complete; full-train retry running; LVIS tooling includes novelty **by size bin** | Final category review before LVIS preparation |
+| Full COCO/LVIS records | Full COCO train and val complete; LVIS tooling includes novelty **by size bin** | Final category review before LVIS preparation |
 | Real training failures | End-to-end smoke complete; full-pool export/mining scheduled | Verify full-run completion manifests |
 | P4/P5 consumption | `RealFailurePrompts` uses existing `prompt_fn`/`extra_meta` hooks | P4 owns real/mixed/matched variants; P5 owns retraining |
 | LVIS image resolution | `data/images.py` handles `coco_url`, both image splits and existing COCO file names; shared image access verified | LVIS integration after category review |
@@ -202,8 +209,9 @@ corrector's observed category coverage; production RQ3 results are not yet avail
 
 Local Linux, Python 3.12, NumPy 1.26.4 and CPU PyTorch 2.15.0:
 `PYTHONPATH=src OMP_NUM_THREADS=1 python -m pytest -o addopts='' -q` passed with
-**181 passed, 6 skipped**. The pre-existing P5 overfit test emitted one warning
+**182 passed, 6 skipped** after the filter-order regression fix; the fixed
+revision also passed all 182 tests on Great Lakes. The pre-existing P5 overfit test emitted one warning
 about converting a tensor requiring gradients to a scalar. P2 alone passed all
-55 tests. CLI help and `git diff --check` also passed. Tests exercised synthetic
+56 tests including the new regression. CLI help and `git diff --check` also passed. Tests exercised synthetic
 annotations and CPU/fake model outputs; they do not establish Great Lakes
 checkpoint compatibility, inference timing or production completion.
