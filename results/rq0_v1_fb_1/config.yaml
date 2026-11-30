@@ -1,0 +1,11 @@
+run_id: rq0_v1_fb_1
+git_commit: c81e3fdb9faf4b159a3d546f2c1dc07055ee77f7
+seed: 0
+backend: sam3
+train_data: synthetic
+perturbations:
+- shift
+- scale
+- truncate
+max_steps: 1
+splits_file: splits.json
