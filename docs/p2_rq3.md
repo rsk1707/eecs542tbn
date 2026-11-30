@@ -1,5 +1,10 @@
 # P2 next handoff: leakage-safe COCO / LVIS records
 
+**2026-11-30 update:** PR #8 is merged. The complete semantic proposal, local
+LVIS image resolver, training-only preparation, failure miner and P4/P5 prompt
+hook are now in [`p2_completion.md`](p2_completion.md). Production runs still
+require interactive Great Lakes login; category agreement is not yet recorded.
+
 ## Status audited 2026-11-16
 
 P2 week 1 is merged (PR #1). The current `main` also contains P1's shared
@@ -118,18 +123,14 @@ large records on scratch; do not commit generated records or annotation files.
 - **P1 / Shresth:** check scratch ACLs and input locations, then submit the CPU
   job. No new venv or container is needed. Production preparation and SSH access
   have not been tested in this change.
-- **P3 / P5 / Shresth:** review semantic category overlap. RQ3 evaluation must
-  handle LVIS-val images from both COCO train2017 and val2017. Existing detector
-  loading expects COCO `file_name`, whereas LVIS metadata uses `coco_url`; an
-  image resolver is still needed for LVIS detector exports. P3's RQ0 ignore-mask
-  helper also hardcodes `coco:` IDs; do not reuse it unchanged for LVIS detection
-  matching. These are follow-up integration tasks for the respective owners.
-- **P2 + P3/P4/P5:** next, mine real **training** failures (initial detected mask
-  IoU about 0.3–0.85), retaining actual prompts/detection provenance for training.
-  Existing demo RQ0 output is validation data, so it must not be used to train.
-  P3's `ResultRow` does not retain the matched detector box; agree on how to
-  persist that association rather than reconstructing it by order or changing
-  another role's interface silently.
+- **P3 / P5 / Shresth:** review semantic category overlap. The P2 image resolver
+  now supports both COCO train2017 and val2017 for LVIS. P3's source-aware RQ0
+  ignore-mask change exists on `p3/final` as of the audit; confirm it is merged
+  before using that runner for LVIS detection matching.
+- **P2 + P3/P4/P5:** run the P2 training-failure miner and consume the saved
+  prompts/provenance using the handoff in `p2_completion.md`. It imports the
+  existing P3 matcher and persists associations itself. Demo validation failures
+  must not be used for training.
 
 ## Local validation
 

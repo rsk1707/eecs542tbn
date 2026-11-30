@@ -6,8 +6,7 @@ from pathlib import Path
 import random
 import subprocess
 
-from PIL import Image
-
+from promptcorrect.data.images import ImageResolver
 from promptcorrect.data.io import new_text_file
 from promptcorrect.data.prepare import file_sha256
 from promptcorrect.data.records import read_records
@@ -16,7 +15,7 @@ from .grounding_dino import GroundingDinoDetector
 
 
 def run_grounding_dino(
-    annotations_file: str | Path, records_file: str | Path, image_root: str | Path,
+    annotations_file: str | Path, records_file: str | Path, image_root: str | Path | list[Path],
     output: str | Path, *, model_id: str = "IDEA-Research/grounding-dino-tiny",
     device: str = "cpu", threshold: float = 0.35, text_threshold: float = 0.25,
     seed: int = 0, revision: str | None = None,
@@ -33,25 +32,17 @@ def run_grounding_dino(
     np.random.seed(seed)
     torch.manual_seed(seed)
     with Path(annotations_file).open(encoding="utf-8") as stream:
-        images = {image["id"]: image for image in json.load(stream)["images"]}
+        images = json.load(stream)["images"]
+    resolver = ImageResolver(images, image_root)
     records = list(read_records(records_file))
     for image_id in {record.image_id for record in records}:
-        if image_id not in images:
-            raise ValueError(f"Missing image metadata: {image_id}")
-        if not (Path(image_root) / images[image_id]["file_name"]).is_file():
-            raise FileNotFoundError(Path(image_root) / images[image_id]["file_name"])
+        resolver.path(image_id)
     detector = GroundingDinoDetector(
         model_id, device=device, threshold=threshold, text_threshold=text_threshold,
         revision=revision,
     )
 
-    def load_image(image_id: int) -> Image.Image:
-        with Image.open(Path(image_root) / images[image_id]["file_name"]) as image:
-            if image.size != (images[image_id]["width"], images[image_id]["height"]):
-                raise ValueError(f"Image dimensions disagree with annotations: {image_id}")
-            return image.convert("RGB")
-
-    count = export_detections(records, output, detector=detector, load_image=load_image)
+    count = export_detections(records, output, detector=detector, load_image=resolver.load)
     git_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip())
     manifest = {

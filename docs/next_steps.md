@@ -77,6 +77,15 @@ every consumer. Small PRs into `main`, one reviewer who skims it.
 5. Own the freeze: Dec 5 tag `freeze-2026-12-05` on `main` and list the run ids behind each poster number in `results/runs_index.csv`.
 
 ### P2 – Shresth (data and detectors)
+
+**2026-11-30 code update:** see [`p2_completion.md`](p2_completion.md) for the
+complete category proposal, image resolver, training-only preparation, real
+failure miner and P4/P5 loading hook. P2's miner persists matched prompts using
+the existing P3 matcher, so no ResultRow change is needed for that handoff.
+Production jobs await interactive Great Lakes login; final semantic review still
+needs the P3/P5 agreement required by task 1 below. No production completion is
+claimed by the code update.
+
 1. Nov 21-23: complete the LVIS category review (`docs/p2_rq3.md`): 79 of 1,203 categories match by synset; the other 1,124 need a semantic
    decision (for example LVIS `bulldog` overlaps COCO `dog` and must not be called unseen). Agree the decisions with P3 and P5 in the channel and
    commit only the small reviewed JSON (versioned), not the large records.
