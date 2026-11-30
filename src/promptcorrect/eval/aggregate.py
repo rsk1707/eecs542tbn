@@ -79,14 +79,23 @@ def noc_table(df: pd.DataFrame, by=("prompt_origin",), thresholds=(0.85, 0.9), *
     return pd.DataFrame(out)
 
 
-def harm_table(df: pd.DataFrame, by=("prompt_origin", "method")) -> pd.DataFrame:
-    """Per correction method: mean IoU gain from step 0 to the method's last step, and the harm rate."""
+def harm_table(df: pd.DataFrame, by=("prompt_origin", "method"), split: float = 0.75) -> pd.DataFrame:
+    """Per correction method: IoU at step 0 and at the method's last step, the gain, the share below `split`
+    after, the harm and improvement rates, and the share of traces that took any step (`acted`; a gated
+    corrector that abstains has only its step-0 row). `by` may include "start": below / at-or-above `split`
+    at step 0, so failing and good masks are reported separately."""
     d = _keyed(df[df.method != "b0_none"]).sort_values("step")
     g = d.groupby(TRACE + ATTRS)
     first, last = g.iou.first(), g.iou.last()
-    t = pd.DataFrame({"gain": last - first, "harmed": last < first - HARM_MARGIN}).reset_index()
+    t = pd.DataFrame({"iou0": first, "iou_final": last, "gain": last - first,
+                      "below_final": last < split, "harmed": last < first - HARM_MARGIN,
+                      "improved": last > first + HARM_MARGIN, "acted": g.step.max() > 0}).reset_index()
+    t["start"] = (t.iou0 < split).map({True: f"<{split}", False: f">={split}"})
     out = t.groupby(list(by))
-    return pd.DataFrame({"n": out.size(), "mean_gain": out.gain.mean(), "harm_rate": out.harmed.mean()})
+    return pd.DataFrame({"n": out.size(), "iou0": out.iou0.mean(), "iou_final": out.iou_final.mean(),
+                         "mean_gain": out.gain.mean(), f"below{split}_final": out.below_final.mean(),
+                         "harm_rate": out.harmed.mean(), "improved_rate": out.improved.mean(),
+                         "acted": out.acted.mean()})
 
 
 def headline(df: pd.DataFrame) -> dict[str, float]:
@@ -105,7 +114,11 @@ def all_tables(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
             "methods": step_curve(df),
             "methods_failures": step_curve(df, only_below=0.75),
             "harm": harm_table(df),
+            "harm_by_start": harm_table(df, by=("prompt_origin", "start", "method")),
+            "harm_by_start_size": harm_table(df, by=("prompt_origin", "start", "size_bin", "method")),
         }
+        if df.pert_type.notna().any():
+            tables["harm_by_start_pert"] = harm_table(df, by=("prompt_origin", "pert_type", "start", "method"))
     if (df.method == "oracle_clicks").any():
         tables |= {
             "click_curve": click_curve(df),
