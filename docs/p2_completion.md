@@ -1,5 +1,8 @@
 # P2 completion handoff — updated 2026-12-01
 
+For a teammate-facing overview of completed P2 work, code locations, artifact
+paths and consumption examples, start with [the P2 reference](p2_reference.md).
+
 ## Current status
 
 PRs #1 and #8 are merged. Corrector v1 (PR #10) and P4's synthetic samples
