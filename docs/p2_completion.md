@@ -7,8 +7,8 @@ PRs #1 and #8 are merged. Corrector v1 (PR #10) and P4's synthetic samples
 proposals, full-data preparation, real training-failure mining, a training hook,
 and the COCO/LVIS local image resolver.
 
-**Production update (2026-11-30):** the user completed UMich/Duo login and shared
-scratch access was verified. The full Great Lakes CPU suite passed (181 passed,
+**Production update (2026-12-01):** passwordless SSH and shared
+scratch access were verified. The initial Great Lakes CPU suite passed (181 passed,
 6 skipped, job 67030991). The official-data audit passed (job 67030993): P4's
 16,693 records in 2,988 images match canonical COCO train records and exclude all
 COCO/LVIS validation images. A separate audit reproduced P5's held-out-image
@@ -38,18 +38,21 @@ image/category queries**. Compact provenance is in
 `data/p2_grounding_dino_train.provenance.json`; its hash points to the complete
 adjacent manifest on scratch. Failure mining (67031260) and CPU handoff
 verification (67032404) use the same immutable checkout and P4's original pool.
-The last observed mining progress was 1,600 / 2,988 images and 2,607 candidate
-failures. **Final completion is unverified:** the SSH session expired before
-the 2026-12-01 status check. Reconnect with `ssh gl`, then inspect those existing
-jobs and their manifests; do not resubmit them blindly. Slurm jobs do not depend
-on the interactive session remaining connected.
+Both jobs completed successfully. Mining scored all **16,693 objects** in 2,988
+images, matched 10,958 objects and saved **4,869 failures** (1,164 small / 2,198
+medium / 1,507 large). The complete handoff is at
+`$PC_ROOT/runs/p2_real_dino_0/`. Verification checked every artifact hash,
+recomputed shared IoU from every saved failure RLE, verified the P5 prompt hook
+and confirmed training/validation image disjointness. Small manifests, the
+verification receipt and P3-generated summary tables are committed under
+`results/p2_real_dino_0/`, with a TRAIN-only entry in `results/runs_index.csv`.
 The category proposal remains unapproved; production LVIS labels are not claimed.
 
 | P2 task | Code/review artifact | Production requirement |
 |---|---|---|
 | COCO/LVIS categories | All 1,203 rows proposed in `data/lvis_category_proposal.json`; 50 semantic overrides versioned separately | P3/P5 agreement and per-category review |
 | Full COCO/LVIS records | Full COCO train and val complete; LVIS tooling includes novelty **by size bin** | Final category review before LVIS preparation |
-| Real training failures | Smoke and full detector export complete; final mining status unverified | Reconnect and verify jobs 67031260 / 67032404 and their manifests |
+| Real training failures | Full export, mining and handoff verification complete; 4,869 failures saved | Ready for P4/P5 consumption |
 | P4/P5 consumption | `RealFailurePrompts` uses existing `prompt_fn`/`extra_meta` hooks | P4 owns real/mixed/matched variants; P5 owns retraining |
 | LVIS image resolution | `data/images.py` handles `coco_url`, both image splits and existing COCO file names; shared image access verified | LVIS integration after category review |
 
@@ -131,7 +134,9 @@ The P4 records are the **candidate pool**, not the exact v1 sample selection:
 there are 16,693 retained records, while P4's eight-object cap selected 13,005
 objects for its 39,015 synthetic samples. For matched RQ2 variants, use the actual
 mined failure IDs/counts; reusing this record file alone does not establish that
-the final training samples have identical object sets.
+the final training samples have identical object sets. Of the 4,869 failures,
+3,878 objects occur in the original synthetic samples and 991 do not. The
+verification receipt records the original sample-metadata hash and this overlap.
 
 Alternatively, prepare a fresh pool:
 
@@ -155,8 +160,31 @@ sbatch --account=eecs542f26s001_class --job-name=p2_mine --time=03:00:00 \
   --detections detections/grounding_dino/p2_train_s0.jsonl --run-id p2_real_dino_0
 ```
 
-The requests above are starting allocations, not measured timings. Record actual
-job IDs and GPU-hours after execution. Do not run inference on login nodes.
+The commands above are reproduction examples; the completed production run used
+the existing P4 records and immutable commit `1e1f251`. Use fresh output names
+for any intentional rerun. Do not run inference on login nodes.
+
+### Completed job accounting
+
+Slurm accounting was checked on 2026-12-01. All jobs below completed with exit
+code 0 except the documented first training-preparation attempt.
+
+| Job | Work | Elapsed | Allocated GPU-hours |
+|---|---|---|---|
+| 67030991 | Initial CPU suite | 00:02:05 | 0 |
+| 67030993 | Canonical input/leakage audit | 00:01:11 | 0 |
+| 67031016 | Smoke detector export, one A40 | 00:03:14 | 0.053889 |
+| 67031049 | Smoke mining, one A40 | 00:02:12 | 0.036667 |
+| 67031064 | First train preparation, failed on filter order | 00:00:27 | 0 |
+| 67031065 | Full COCO val preparation | 00:00:40 | 0 |
+| 67031223 | Full COCO train preparation retry | 00:12:37 | 0 |
+| 67031250 | Full detector export, one A40 | 00:39:38 | 0.660556 |
+| 67031260 | Full mining, one A40 | 00:13:49 | 0.230278 |
+| 67031467 | Fixed-revision CPU suite | 00:01:48 | 0 |
+| 67032404 | Full handoff verification and summaries | 00:00:18 | 0 |
+
+The four P2 GPU jobs used **3,533 allocated GPU-seconds = 0.981389 GPU-hours**.
+This measures allocation time, not GPU utilization or monetary cost.
 
 For SAM 3 text, export the same training records with the existing
 `export_sam3_text.py` (`--images coco/train2017`, a fresh train output name), then
@@ -227,6 +255,8 @@ Local Linux, Python 3.12, NumPy 1.26.4 and CPU PyTorch 2.15.0:
 **182 passed, 6 skipped** after the filter-order regression fix; the fixed
 revision also passed all 182 tests on Great Lakes. The pre-existing P5 overfit test emitted one warning
 about converting a tensor requiring gradients to a scalar. P2 alone passed all
-56 tests including the new regression. CLI help and `git diff --check` also passed. Tests exercised synthetic
-annotations and CPU/fake model outputs; they do not establish Great Lakes
-checkpoint compatibility, inference timing or production completion.
+56 tests including the new regression. CLI help and `git diff --check` also passed.
+The separate completed GPU jobs and all-object verification establish the
+production handoff described above; CPU tests alone do not establish inference
+behavior. The mining summaries describe a training pool, not held-out evaluation
+or learned-corrector performance.
