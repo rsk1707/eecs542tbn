@@ -12,7 +12,8 @@ def main() -> None:
     parser.add_argument("--paths", required=True)
     parser.add_argument("--annotations", default="coco/annotations/instances_val2017.json")
     parser.add_argument("--records", default="objects_val.jsonl")
-    parser.add_argument("--images", default="coco/val2017")
+    parser.add_argument("--images", nargs="+", default=["coco/val2017"],
+                        help="one or more image roots; LVIS can use coco or both split directories")
     parser.add_argument("--output", default="detections/grounding_dino/val.jsonl")
     parser.add_argument("--model-id", default="IDEA-Research/grounding-dino-tiny")
     parser.add_argument("--revision")
@@ -23,7 +24,7 @@ def main() -> None:
     args = parser.parse_args()
     data = lambda path: rooted_path(args.paths, "DATA_ROOT", path)
     manifest = run_grounding_dino(
-        data(args.annotations), data(args.records), data(args.images),
+        data(args.annotations), data(args.records), [data(path) for path in args.images],
         rooted_path(args.paths, "CACHE_ROOT", args.output), model_id=args.model_id,
         revision=args.revision, device=args.device, threshold=args.threshold,
         text_threshold=args.text_threshold, seed=args.seed,

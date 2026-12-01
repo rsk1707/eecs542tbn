@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "run_id": "p2_real_dino_0",
+  "source": "grounding_dino",
+  "seed": 0,
+  "min_iou": 0.3,
+  "max_iou": 0.85,
+  "thresholds_inclusive": true,
+  "n_objects": 16693,
+  "n_detected": 10958,
+  "n_failures": 4869,
+  "size_bins": {
+    "large": 1507,
+    "medium": 2198,
+    "small": 1164
+  },
+  "sources_sha256": {
+    "coco_train": "610fce4944abdeb15354cc765333805529359d12d88f2f711393ca586901d01d",
+    "coco_val": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f",
+    "lvis_val": "2bf946b92c3037f53c172d80017f5b74ea035f00a21b20e0766b3b638b2363f9",
+    "records": "3af92561e8ec6202c44e94fa3c66a386d1e7d03765d39b3a238f26ab20cc6a11",
+    "detections": "6d3d9db6577d7deae6e1eaae6bbca65fbb1990c69b433a3fcbaa1d8bbd796790",
+    "detector_manifest": "c5a94ece6971f18688a6ede7521571a27eb8e381c63e05b916245d9d572d1c94"
+  },
+  "segmenter": {
+    "checkpoint_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+    "fill_small_holes": false
+  },
+  "artifacts_sha256": {
+    "failures.jsonl": "abdf650c8973b8c0b3562e3ed7fa6b2f07268fc92e9e2bf13ebd73e0d4931245",
+    "results.parquet": "dd61a046ca79655f09f9a1bea7c052eb092f5e7aa4166954c9e1c74b92d31f4f",
+    "config.yaml": "5880135ad60217c1e3dfc0e86071b1622581fa3e34073303eae1f84c347cafbc",
+    "splits.json": "583aab96b8801b4bbc7a93d2e6f38c002a48f77d3566fca9dfdc29e6d87a68ef",
+    "detector_manifest.json": "511ce4db9e683ee4562f01e042e28343330bbebeb3141e37ea50c168712f92f0"
+  },
+  "git_commit": "1e1f2514f456aac23ffdd8f27e5268cb73a38bfd",
+  "dirty": false
+}

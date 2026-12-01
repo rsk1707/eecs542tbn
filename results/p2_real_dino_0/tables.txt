@@ -1,0 +1,11 @@
+== failure ==
+                    n  detected  mean_iou  mean_iou_detected  mean_boundary_iou  fail@0.5  fail@0.75  fail@0.9  pred_iou  overconfidence
+prompt_origin                                                                                                                           
+grounding_dino  16693    0.6564    0.5334             0.8126             0.4706    0.3797     0.4855    0.7895    0.9259          0.1133
+
+== failure_by_size ==
+                            n  detected  mean_iou  mean_iou_detected  mean_boundary_iou  fail@0.5  fail@0.75  fail@0.9  pred_iou  overconfidence
+prompt_origin  size_bin                                                                                                                         
+grounding_dino large     5271    0.8934    0.7429             0.8315             0.5691    0.1651     0.2605    0.6041    0.9515          0.1200
+               medium    7133    0.6296    0.5097             0.8096             0.4911    0.3986     0.5074    0.8295    0.9211          0.1115
+               small     4289    0.4099    0.3155             0.7698             0.3155    0.6120     0.7256    0.9508    0.8697          0.0999

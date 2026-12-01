@@ -1,0 +1,31 @@
+{
+  "run_id": "p2_inputs_0",
+  "n_train_images": 118287,
+  "n_coco_val_images": 5000,
+  "n_lvis_val_images": 19809,
+  "n_lvis_val_excluded_from_train": 15000,
+  "n_p4_training_images_with_records": 2988,
+  "n_p4_records": 16693,
+  "n_p4_categories": 80,
+  "p4_size_bins": {
+    "large": 5271,
+    "medium": 7133,
+    "small": 4289
+  },
+  "n_smoke_images": 20,
+  "n_smoke_records": 142,
+  "official_lvis_catalog_matches_proposal": true,
+  "reviewed_category_rows": 0,
+  "sources_sha256": {
+    "coco_train": "610fce4944abdeb15354cc765333805529359d12d88f2f711393ca586901d01d",
+    "coco_val": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f",
+    "lvis_val": "2bf946b92c3037f53c172d80017f5b74ea035f00a21b20e0766b3b638b2363f9",
+    "records": "3af92561e8ec6202c44e94fa3c66a386d1e7d03765d39b3a238f26ab20cc6a11",
+    "p4_manifest": "9a9c773398f7692128fd19bf28e21b8f5362517ae748c2ade78d372ec44e0269",
+    "proposal": "d1bce405093ff4724c5842debca9076029ff8679f7d944770eeeeb000024575b"
+  },
+  "smoke_records_sha256": "5aba1cb73432222d2e1c9471a6eeb4554fda80e03f73a6bba517d89bcc688a0a",
+  "audit_script_sha256": "fd775d8740096bd95110be89b16437514173d5a85b7c032a79aedbd666a83321",
+  "git_commit": "badeb2851979bd3fe5a67265270f8a9248a4e9a6",
+  "job_id": "67030993"
+}

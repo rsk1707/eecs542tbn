@@ -84,9 +84,12 @@ def build_coco_records(
     for ann in annotations["annotations"]:
         if ann["image_id"] not in selected or ann.get("iscrowd", 0):
             continue
-        box = xywh_to_xyxy(ann["bbox"])
-        if ann["bbox"][2] < 32 and ann["bbox"][3] < 32:
+        width, height = map(float, ann["bbox"][2:])
+        # Official train2017 includes tiny zero-height annotations. O1 drops
+        # these before geometry validation; malformed retained boxes still fail.
+        if 0 <= width < 32 and 0 <= height < 32:
             continue
+        box = xywh_to_xyxy(ann["bbox"])
         grouped[ann["image_id"]].append((ann, box))
     for image_id in sorted(grouped):
         image = images[image_id]

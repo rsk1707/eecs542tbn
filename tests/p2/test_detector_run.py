@@ -31,11 +31,15 @@ def test_run_writes_manifest_even_for_zero_detections(tmp_path, monkeypatch):
 
     monkeypatch.setattr(run, "GroundingDinoDetector", Detector)
     output = tmp_path / "detections.jsonl"
-    manifest = run.run_grounding_dino(annotations, records, tmp_path, output)
+    model = tmp_path / "model"
+    model.mkdir()
+    (model / "model.safetensors").write_bytes(b"fake checkpoint for provenance")
+    manifest = run.run_grounding_dino(annotations, records, tmp_path, output, model_id=str(model))
     assert output.read_text() == ""
     assert manifest["n_detections"] == 0
     assert len(manifest["queries"]) == 2
     assert manifest["resolved_revision"] == "fixed"
+    assert manifest["local_model_files_sha256"]["model.safetensors"] == run.file_sha256(model / "model.safetensors")
     assert manifest == json.loads(output.with_suffix(".manifest.json").read_text())
     with pytest.raises(FileExistsError):
         run.run_grounding_dino(annotations, records, tmp_path, output)
