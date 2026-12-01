@@ -1,0 +1,7 @@
+prompt_origin,size_bin,noc@85,not_reached@85,noc@90,not_reached@90,n
+gt,large,0.4994,0.1952,0.9067,0.3939,825
+gt,medium,0.8125,0.3464,1.3331,0.6165,1429
+gt,small,1.3192,0.6164,1.7321,0.8375,683
+perturbed,large,1.4691,0.6812,1.6606,0.7958,1650
+perturbed,medium,1.4762,0.6896,1.7467,0.8436,2858
+perturbed,small,1.6991,0.8163,1.8887,0.9341,1366

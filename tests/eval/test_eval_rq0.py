@@ -1,9 +1,12 @@
 import numpy as np
 import pandas as pd
+import torch
 
+from promptcorrect.corrector.model import CorrectorNet
+from promptcorrect.corrector.policy import CorrectorPolicy
 from promptcorrect.data.records import encode_rle
 from promptcorrect.eval.results import read_results, write_results
-from promptcorrect.eval.rq0 import run_rq0
+from promptcorrect.eval.rq0 import ann_id, ignore_masks, run_rq0
 
 
 def _setup(objects):
@@ -56,3 +59,61 @@ def test_rq0_baselines_share_step0_and_budget(seg, objects, tmp_path):
                     max_clicks=2, log_every=0)
     r1 = [(r.obj_id, r.step, r.iou) for r in rows if r.method == "b1_random_k"]
     assert r1 == [(r.obj_id, r.step, r.iou) for r in again if r.method == "b1_random_k"]  # seeded per object
+
+
+def test_ignore_masks_works_for_lvis_ids():
+    m = np.zeros((4, 4), bool); m[:2] = True
+    anns = [dict(id=5, category_id=1, segmentation=encode_rle(m)), dict(id=6, category_id=1, segmentation=encode_rle(m)),
+            dict(id=7, category_id=2, segmentation=encode_rle(m))]
+    for prefix in ("coco", "lvis"):
+        ids = {ann_id(f"{prefix}:5")}
+        assert len(ignore_masks(anns, ids, 1, (4, 4))) == 1   # 6 only: 5 is a record, 7 another category
+
+
+def test_rq0_correctors_on_detector_boxes(seg, objects, tmp_path):
+    annotations, dets, person = _setup(objects)
+    torch.manual_seed(0)
+    net = CorrectorNet(base=8, quality_head=True)
+    pols = {"corrector_v1": CorrectorPolicy(net, "cpu", crop_size=32, err_threshold=0.0),             # always clicks
+            "corrector_v2": CorrectorPolicy(net, "cpu", crop_size=32, err_threshold=0.0, quality_threshold=-1)}  # never
+    load = lambda image_id: np.zeros((240, 320, 3), np.uint8)
+    rows = run_rq0(seg, objects, annotations, dets, run_id="demo_c", sources=("gt", "grounding_dino"),
+                   methods=("oracle_clicks",), max_clicks=2, policies=pols, load_image=load, log_every=0)
+    df = read_results(write_results(rows, tmp_path / "demo_c").parent)
+    assert (df[df.step == 0].groupby(["obj_id", "prompt_origin"]).iou.nunique() == 1).all()
+    v1, v2 = df[df.method == "corrector_v1"], df[df.method == "corrector_v2"]
+    assert v1.step.max() == 2 and (v1[v1.step > 0].n_points == v1[v1.step > 0].step).all()
+    assert (v2.step == 0).all() and len(v2) == len(v1[v1.step == 0])                # abstains: step 0 only
+    assert set(v1[v1.prompt_origin == "grounding_dino"].obj_id) == {person.obj_id}   # matched detection only
+
+
+def test_run_rq0_script_loads_p5_policies(tmp_path):
+    """CPU check of scripts/run_rq0.py's checkpoint and calibration loading (runs before any GPU work)."""
+    import importlib.util
+    import json
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from promptcorrect.corrector.model import save_checkpoint
+
+    spec = importlib.util.spec_from_file_location("run_rq0_script", Path(__file__).parents[2] / "scripts" / "run_rq0.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    runs = tmp_path / "runs"
+    for run, quality in (("v1_train", True), ("v0_train", False)):
+        (runs / run).mkdir(parents=True)
+        save_checkpoint(CorrectorNet(base=8, quality_head=quality), runs / run / "best.pt", epoch=3)
+        (runs / run / "manifest.json").write_text(json.dumps({"samples": "samples"}))
+    (runs / "samples").mkdir()
+    (runs / "samples" / "manifest.json").write_text(json.dumps({"crop_size": 32, "context": 0.5}))
+    (runs / "calib").mkdir()
+    (runs / "calib" / "calibration.json").write_text(json.dumps({"feedback": {"err_threshold": 0.7, "tau": 0.67},
+                                                                  "nofeedback": {"err_threshold": 0.3, "tau": 0.6}}))
+    paths = tmp_path / "paths.yaml"
+    paths.write_text(f"runs_root: {runs}\n")
+    args = SimpleNamespace(corrector_train_run="v1_train", calib_run="calib", v0_train_run="v0_train")
+    pols, info = script.load_policies(paths, args, feedback=False)
+    assert set(pols) == {"corrector_v1", "corrector_v0"} and not pols["corrector_v1"].feedback
+    assert (pols["corrector_v1"].err_threshold, pols["corrector_v1"].quality_threshold) == (0.3, 0.6)
+    assert pols["corrector_v0"].quality_threshold is None and info["corrector_v1"]["epoch"] == 3
+    assert script.load_policies(paths, args, feedback=True)[0]["corrector_v1"].quality_threshold == 0.67

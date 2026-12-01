@@ -1,0 +1,15 @@
+prompt_origin,method,0,1,n
+gt,b1_random_k,0.6049,0.5876,611
+gt,b2_multimask,0.6049,0.6016,611
+gt,b3_box_refit,0.6049,0.5952,611
+gt,b3_unc_click,0.6049,0.6137,611
+gt,corrector_v0,0.6049,0.625,611
+gt,corrector_v1,0.6049,0.6048,611
+gt,oracle_clicks,0.6049,0.6679,611
+perturbed,b1_random_k,0.403,0.4029,3822
+perturbed,b2_multimask,0.403,0.4429,3822
+perturbed,b3_box_refit,0.403,0.4364,3822
+perturbed,b3_unc_click,0.403,0.4139,3822
+perturbed,corrector_v0,0.403,0.4122,3822
+perturbed,corrector_v1,0.403,0.4834,3822
+perturbed,oracle_clicks,0.403,0.5409,3822

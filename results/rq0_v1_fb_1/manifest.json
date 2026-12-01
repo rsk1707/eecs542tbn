@@ -1,0 +1,39 @@
+{
+  "sources": [
+    "gt",
+    "grounding_dino",
+    "sam3_text"
+  ],
+  "methods": [
+    "oracle_clicks",
+    "b1_random_k",
+    "b2_multimask",
+    "b3_box_refit",
+    "b3_unc_click",
+    "corrector_v1"
+  ],
+  "correctors": {
+    "corrector_v1": {
+      "train_run": "p5v1_train_0",
+      "epoch": 25,
+      "calib_run": "p5v1_calib_0",
+      "err_threshold": 0.7,
+      "quality_threshold": 0.67,
+      "feedback": true
+    }
+  },
+  "max_clicks": 1,
+  "use_prev_mask": true,
+  "max_images": null,
+  "seconds": 896.8,
+  "n_rows": 91166,
+  "n_objects": 2937,
+  "n_images": 487,
+  "inputs": {
+    "records_sha256": "86f4cb3de2c32ff55427ac6297f211fd601a5e7b9b30f91f623cf8b3c64d6901",
+    "annotations_sha256": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f",
+    "grounding_dino_sha256": "d883b9e90ddfc5d7f47da113a1891813f0efc7ee66216eca0df2848acb2155c5",
+    "sam3_text_sha256": "fcc4ad50100904fefcbe3ab0d350674eb2d3ffa78e0e7c8575869811a956d8ef"
+  },
+  "notes": "boundary_iou at step 0 only; SAM 3 hole filling off; sam3_text detections at the export threshold"
+}
