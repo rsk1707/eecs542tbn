@@ -1,0 +1,35 @@
+{
+  "model_id": "/scratch/eecs542f26s001_class_root/eecs542f26s001_class/srikrish/eecs542tbn/ckpt/grounding-dino-base",
+  "revision": null,
+  "resolved_revision": null,
+  "seed": 0,
+  "device": "cuda",
+  "threshold": 0.35,
+  "text_threshold": 0.25,
+  "git_commit": "1e1f2514f456aac23ffdd8f27e5268cb73a38bfd",
+  "dirty": false,
+  "annotations_sha256": "610fce4944abdeb15354cc765333805529359d12d88f2f711393ca586901d01d",
+  "records_sha256": "3af92561e8ec6202c44e94fa3c66a386d1e7d03765d39b3a238f26ab20cc6a11",
+  "detections_sha256": "6d3d9db6577d7deae6e1eaae6bbca65fbb1990c69b433a3fcbaa1d8bbd796790",
+  "n_detections": 13230,
+  "phrase_policy": "unique categories of retained objects per image",
+  "versions": {
+    "torch": "2.10.0+cu126",
+    "transformers": "4.57.6",
+    "Pillow": "12.3.0"
+  },
+  "local_model_files_sha256": {
+    "config.json": "eda416dae6f49419ff831b1c190ec430a060b19aae688dbaf2425a075b650608",
+    "model.safetensors": "5548f844c928c4b6f411fa8cbcc2bfa8dbbba437cb1d513975519f93c2a9ed21",
+    "preprocessor_config.json": "8454179ba95e2ad22947835aad7b45862a601fc0055ab88bf1ee70892d3aea60",
+    "pytorch_model.bin": "4b51daf2969525a12df8f074b1f6084a69cd2796a565396ea1f4dfb7e5431aaa",
+    "special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+    "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+    "tokenizer_config.json": "d40ab645b68211910b9170d22433d43186a6ec8ee6fd10ba170524b25bf4fb56",
+    "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+  },
+  "n_queries": 7984,
+  "summary_only": true,
+  "full_manifest_sha256": "c5a94ece6971f18688a6ede7521571a27eb8e381c63e05b916245d9d572d1c94",
+  "full_manifest_path": "/scratch/eecs542f26s001_class_root/eecs542f26s001_class/srikrish/eecs542tbn/cache/detections/grounding_dino/p2_train_p4_s0.manifest.json"
+}

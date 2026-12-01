@@ -1,4 +1,4 @@
-# P2 completion handoff — 2026-11-30
+# P2 completion handoff — updated 2026-12-01
 
 ## Current status
 
@@ -33,16 +33,23 @@ objects), excluding all 15,000 overlapping LVIS-val images. Size counts are
 `$PC_ROOT/data/p2_coco_train_full_s1/`; the small provenance manifest is
 `data/coco_train_full.manifest.json`.
 
-Full detector export (67031250), dependent failure mining (67031260), and CPU
-handoff verification (67032404) use the same immutable checkout and P4's original
-training pool. **Completion of those full mining runs is still pending.**
+Full detector export (67031250) completed with **13,230 detections across 7,984
+image/category queries**. Compact provenance is in
+`data/p2_grounding_dino_train.provenance.json`; its hash points to the complete
+adjacent manifest on scratch. Failure mining (67031260) and CPU handoff
+verification (67032404) use the same immutable checkout and P4's original pool.
+The last observed mining progress was 1,600 / 2,988 images and 2,607 candidate
+failures. **Final completion is unverified:** the SSH session expired before
+the 2026-12-01 status check. Reconnect with `ssh gl`, then inspect those existing
+jobs and their manifests; do not resubmit them blindly. Slurm jobs do not depend
+on the interactive session remaining connected.
 The category proposal remains unapproved; production LVIS labels are not claimed.
 
 | P2 task | Code/review artifact | Production requirement |
 |---|---|---|
 | COCO/LVIS categories | All 1,203 rows proposed in `data/lvis_category_proposal.json`; 50 semantic overrides versioned separately | P3/P5 agreement and per-category review |
 | Full COCO/LVIS records | Full COCO train and val complete; LVIS tooling includes novelty **by size bin** | Final category review before LVIS preparation |
-| Real training failures | End-to-end smoke complete; full-pool export/mining scheduled | Verify full-run completion manifests |
+| Real training failures | Smoke and full detector export complete; final mining status unverified | Reconnect and verify jobs 67031260 / 67032404 and their manifests |
 | P4/P5 consumption | `RealFailurePrompts` uses existing `prompt_fn`/`extra_meta` hooks | P4 owns real/mixed/matched variants; P5 owns retraining |
 | LVIS image resolution | `data/images.py` handles `coco_url`, both image splits and existing COCO file names; shared image access verified | LVIS integration after category review |
 
@@ -118,7 +125,15 @@ leakage exclusion is independent of semantic labels. Prefer the existing P4
 `$PC_ROOT/runs/p4_samples_synth_0/records.jsonl` as input so RQ2 uses the same
 training image/object pool. The miner checks those records against official COCO
 train annotations and rejects any COCO-val/LVIS-val image. Absolute input paths
-are accepted by the existing paths resolver. Alternatively, prepare a fresh pool:
+are accepted by the existing paths resolver.
+
+The P4 records are the **candidate pool**, not the exact v1 sample selection:
+there are 16,693 retained records, while P4's eight-object cap selected 13,005
+objects for its 39,015 synthetic samples. For matched RQ2 variants, use the actual
+mined failure IDs/counts; reusing this record file alone does not establish that
+the final training samples have identical object sets.
+
+Alternatively, prepare a fresh pool:
 
 ```bash
 sbatch --account=eecs542f26s001_class --job-name=p2_train --mem=32G \
