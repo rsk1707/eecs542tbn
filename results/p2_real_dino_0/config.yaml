@@ -1,0 +1,8 @@
+run_id: p2_real_dino_0
+git_commit: 1e1f2514f456aac23ffdd8f27e5268cb73a38bfd
+seed: 0
+backend: sam3
+train_data: real
+perturbations: []
+max_steps: 0
+splits_file: /gpfs/accounts/eecs542f26s001_class_root/eecs542f26s001_class/srikrish/eecs542tbn/runs/p2_real_dino_0/splits.json

@@ -14,7 +14,7 @@ from promptcorrect.data.records import ObjectRecord
 def export_detections(
     records: Iterable[ObjectRecord], output: str | Path, *,
     detector: Any = None, load_image: Callable[[int], Any] | None = None,
-    segmenter: Any = None,
+    segmenter: Any = None, log_every: int = 0,
 ) -> int:
     """Write the documented detection JSONL; empty detections produce no rows.
 
@@ -30,7 +30,7 @@ def export_detections(
         phrases[record.image_id].add(record.category_name.replace("_", " "))
     count = 0
     with new_text_file(output) as stream:
-        for image_id in sorted(phrases):
+        for image_number, image_id in enumerate(sorted(phrases), 1):
             image = None
             if segmenter is not None:
                 segmenter.set_image(image_id)
@@ -61,4 +61,6 @@ def export_detections(
             finally:
                 if image is not None and hasattr(image, "close"):
                     image.close()
+            if log_every and image_number % log_every == 0:
+                print(f"[detector export] {image_number}/{len(phrases)} images, {count} detections", flush=True)
     return count

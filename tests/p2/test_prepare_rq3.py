@@ -47,6 +47,7 @@ def test_preparation_excludes_empty_lvis_images_and_hashes_artifacts(tmp_path):
     assert len(lvis) == 5 and {r.novelty for r in lvis} == {"seen", "unseen"}
     inventory = manifest["inventory"]["objects_lvis_val.jsonl"]
     assert inventory["n_selected_images"] == 2 and inventory["n_images_with_objects"] == 1
+    assert inventory["novelty_by_size"]["unseen"] == {"medium": 1}
     assert manifest == json.loads((out / "manifest.json").read_text())
     for name, digest in manifest["artifacts_sha256"].items():
         assert file_sha256(out / name) == digest

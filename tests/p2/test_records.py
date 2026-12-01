@@ -96,6 +96,19 @@ def test_subset_and_empty_mask_fail_loudly():
         list(build_coco_records(annotations))
 
 
+def test_size_filter_precedes_validation_for_tiny_zero_height_annotations():
+    annotations = coco_fixture()
+    expected = list(build_coco_records(annotations))
+    annotations["annotations"].append({
+        "id": 99, "image_id": 10, "category_id": 1, "bbox": [20., 30., 1.03, 0.],
+        "area": 0., "segmentation": [], "iscrowd": 0,
+    })
+    assert list(build_coco_records(annotations)) == expected
+    annotations["annotations"][-1]["bbox"] = [20., 30., 40., 0.]
+    with pytest.raises(ValueError, match="Invalid COCO box"):
+        list(build_coco_records(annotations))
+
+
 def test_record_write_failure_is_atomic(tmp_path):
     def broken():
         yield next(build_coco_records(coco_fixture()))

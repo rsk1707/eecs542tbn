@@ -1,0 +1,2 @@
+prompt_origin,n,detected,mean_iou,mean_iou_detected,mean_boundary_iou,fail@0.5,fail@0.75,fail@0.9,pred_iou,overconfidence
+grounding_dino,142,0.5282,0.4274,0.8092,0.3679,0.507,0.6197,0.8169,0.9341,0.1249
