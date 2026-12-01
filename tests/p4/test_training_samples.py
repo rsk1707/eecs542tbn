@@ -35,9 +35,10 @@ def test_synthetic_prompts_are_per_object_deterministic(small):
     assert {p.perturbation["type"] for p in only_shift[1:]} == {"shift"}
 
 
-def test_other_variants_wait_for_mined_failures():
-    with pytest.raises(NotImplementedError):
-        make_prompt_fn("real")
+def test_real_variants_need_the_mined_failures():
+    for variant in ("real", "matched", "mixed"):
+        with pytest.raises(ValueError, match="RealFailurePrompts"):
+            make_prompt_fn(variant)
     with pytest.raises(ValueError):
         make_prompt_fn("nonsense")
 
@@ -78,3 +79,97 @@ def test_default_is_still_v0(tmp_path, small):
     assert stats["n_samples"] == len(small) and stats["prompts"] == "clean GT box only"
     assert all(m["origin"] == "gt" and m["prompt_id"] == 0 and m["box"] == list(o.gt_box)
                for m, o in zip(ds.meta, small))
+
+
+class _FakeReal:
+    """Stands in for P2's RealFailurePrompts: the same interface without the mining run on disk."""
+
+    def __init__(self, records, ids):
+        from promptcorrect.perturb.severity import describe, severity_columns
+        from promptcorrect.types import Prompt
+
+        self.failures = {r.obj_id: {"iou": 0.6} for r in records if r.obj_id in ids}
+        self._records = {r.obj_id: r for r in records}
+        self._Prompt, self._describe, self._cols = Prompt, describe, severity_columns
+
+    def __call__(self, record, neighbors):
+        x0, y0, x1, y1 = record.gt_box  # a detector box a little to the right of the object
+        w = x1 - x0
+        return [self._Prompt(box=[x0 + 0.2 * w, y0, x1 + 0.2 * w, y1], origin="grounding_dino")]
+
+    def extra_meta(self, prompt, record, neighbors):
+        return {"mining_iou": 0.6, "mining_run": "fake", **self._cols(self._describe(prompt, record, neighbors))}
+
+
+def test_real_matched_mixed_share_clean_boxes_and_mined_objects(small):
+    ids = {small[1].obj_id, small[4].obj_id}
+    real = _FakeReal(small, ids)
+    fns = {v: make_prompt_fn(v, real=real, seed=0) for v in ("real", "matched", "mixed")}
+    for rec in small:
+        out = {v: fn(rec, small) for v, fn in fns.items()}
+        for v, prompts in out.items():
+            assert prompts[0].origin == "gt" and prompts[0].box == list(rec.gt_box)  # every object keeps its clean box
+        if rec.obj_id not in ids:
+            assert all(len(p) == 1 for p in out.values())
+            continue
+        assert [p.origin for p in out["real"]] == ["gt", "grounding_dino"]
+        assert [p.origin for p in out["matched"]] == ["gt", "perturbed"]  # same count as real
+        assert [p.origin for p in out["mixed"]] == ["gt", "grounding_dino", "perturbed"]
+        assert out["mixed"][1].box == out["real"][1].box and out["mixed"][2].box == out["matched"][1].box
+    # matched draws are exactly the first synthetic draw of the plain synthetic variant
+    rec = small[1]
+    assert fns["matched"](rec, small)[1].box == make_prompt_fn("synthetic", seed=0, n_perturbed=2)(rec, small)[1].box
+    assert [len(make_prompt_fn("matched", real=real, n_perturbed=3)(rec, small))] == [4]
+    assert len(make_prompt_fn("real", real=real, include_clean=False)(rec, small)) == 1
+
+
+def test_variant_samples_carry_their_source(tmp_path, small):
+    from promptcorrect.perturb.training import VariantMeta
+
+    real = _FakeReal(small, {small[0].obj_id})
+    fn = make_prompt_fn("mixed", real=real, seed=0)
+    stats = generate_samples(DummySegmenter(small), small, _loader(small), tmp_path / "s", crop_size=32, shard_size=4,
+                             log_every=0, prompt_fn=fn, max_objects_per_image=None, extra_meta=VariantMeta(real))
+    assert stats["n_samples"] == len(small) + 2  # clean for all, real + synthetic for the one mined object
+    ds = load_samples(tmp_path / "s")
+    sources = [(m["obj_id"], m["prompt_source"]) for m in ds.meta]
+    assert sources.count((small[0].obj_id, "real")) == 1 and sources.count((small[0].obj_id, "synthetic")) == 1
+    assert sum(src == "gt" for _, src in sources) == len(small)
+    assert all({"pert_type", "box_iou_in"} <= set(m) for m in ds.meta)  # same severity columns on every row
+    real_row = next(m for m in ds.meta if m["prompt_source"] == "real")
+    assert real_row["origin"] == "grounding_dino" and real_row["mining_iou"] == 0.6 and real_row["pert_type"] is None
+
+
+def test_variants_with_p2s_real_failure_hook(tmp_path, small):
+    """The same variants through P2's actual RealFailurePrompts and a hand-built mining run on disk."""
+    from promptcorrect.data.prepare import file_sha256
+    from promptcorrect.data.real_prompts import RealFailurePrompts
+    from promptcorrect.data.records import write_records
+    from promptcorrect.perturb.severity import describe, severity_columns
+    from promptcorrect.perturb.training import VariantMeta
+    from promptcorrect.types import Prompt
+
+    records_file, run = tmp_path / "records.jsonl", tmp_path / "mining"
+    run.mkdir()
+    write_records(small, records_file)
+    rec = small[2]
+    prompt = Prompt(box=[rec.gt_box[0] + 3, rec.gt_box[1], rec.gt_box[2] + 3, rec.gt_box[3]], origin="grounding_dino")
+    row = {"obj_id": rec.obj_id, "image_id": rec.image_id, "iou": 0.55, "det_score": 0.9, "detection_line": 7,
+           "replay_mode": "interactive_box", "prompt": {"box": prompt.box, "points": [], "origin": "grounding_dino"},
+           "severity": severity_columns(describe(prompt, rec, small))}
+    failures = run / "failures.jsonl"
+    failures.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    (run / "manifest.json").write_text(json.dumps({
+        "run_id": "fake_mining", "source": "grounding_dino", "n_failures": 1,
+        "sources_sha256": {"records": file_sha256(records_file)},
+        "artifacts_sha256": {"failures.jsonl": file_sha256(failures)}}), encoding="utf-8")
+
+    real = RealFailurePrompts(run, records_file)
+    fn = make_prompt_fn("mixed", real=real, seed=0)
+    generate_samples(DummySegmenter(small), small, _loader(small), tmp_path / "s", crop_size=32, shard_size=4,
+                     log_every=0, prompt_fn=fn, max_objects_per_image=None, extra_meta=VariantMeta(real))
+    ds = load_samples(tmp_path / "s")
+    got = [m for m in ds.meta if m["obj_id"] == rec.obj_id]
+    assert [m["prompt_source"] for m in got] == ["gt", "real", "synthetic"]
+    assert got[1]["mining_run"] == "fake_mining" and got[1]["mining_iou"] == 0.55 and got[1]["box"] == prompt.box
+    assert len(ds.meta) == len(small) + 2
