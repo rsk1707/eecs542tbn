@@ -7,9 +7,11 @@ category is unseen: COCO's broad categories can include narrower LVIS classes.
 from collections.abc import Iterable, Iterator
 from dataclasses import replace
 
+from pycocotools import mask as mask_utils
+
 from promptcorrect.types import ObjectRecord
 
-from .records import build_coco_records
+from .records import annotation_mask, build_coco_records, xywh_to_xyxy
 
 
 def _categories_by_id(categories: list[dict]) -> dict[int, dict]:
@@ -74,11 +76,14 @@ def validate_category_review(review: dict, coco_categories: list[dict],
 
 
 def build_lvis_records(annotations: dict, novelty_by_category: dict[int, str],
-                       image_ids: Iterable[int] | None = None) -> Iterator[ObjectRecord]:
+                       image_ids: Iterable[int] | None = None, *,
+                       excluded_annotations: list[dict] | None = None) -> Iterator[ObjectRecord]:
     """Reuse P2's mask/filter/stratification implementation with LVIS metadata.
 
     LVIS image IDs are preserved (shared COCO IDs); annotation IDs use `lvis:`.
     Phrases use the first synonym, with underscores replaced by spaces.
+    Masks with no rasterized pixels cannot define IoU/thinness and are excluded;
+    callers can collect every exclusion for the completion manifest.
     """
     categories = _categories_by_id(annotations["categories"])
     if set(novelty_by_category) != set(categories) or any(
@@ -91,7 +96,32 @@ def build_lvis_records(annotations: dict, novelty_by_category: dict[int, str],
         if not synonyms or not isinstance(synonyms[0], str) or not synonyms[0].strip():
             raise ValueError(f"Missing first synonym for LVIS {category['id']}")
         adapted.append({**category, "name": synonyms[0]})
-    shared = {**annotations, "categories": adapted}
-    for record in build_coco_records(shared, image_ids):
+    images = {im["id"]: im for im in annotations["images"]}
+    selected = set(images if image_ids is None else image_ids)
+    if selected - images.keys():
+        raise ValueError("Selected image IDs are absent from annotations")
+    retained = []
+    for ann in annotations["annotations"]:
+        if ann["image_id"] not in selected or ann.get("iscrowd", 0):
+            continue
+        width, height = map(float, ann["bbox"][2:])
+        if 0 <= width < 32 and 0 <= height < 32:
+            continue
+        xywh_to_xyxy(ann["bbox"])  # Malformed retained boxes must still fail.
+        image = images[ann["image_id"]]
+        segmentation = ann["segmentation"]
+        if isinstance(segmentation, list):
+            area = (mask_utils.area(mask_utils.merge(mask_utils.frPyObjects(
+                segmentation, image["height"], image["width"]))) if segmentation else 0)
+        else:
+            area = annotation_mask(segmentation, image["height"], image["width"]).sum()
+        if area == 0:
+            if excluded_annotations is not None:
+                excluded_annotations.append({"obj_id": f"lvis:{ann['id']}", "image_id": ann["image_id"],
+                                             "category_id": ann["category_id"], "reason": "empty_rasterized_mask"})
+            continue
+        retained.append(ann)
+    shared = {**annotations, "categories": adapted, "annotations": retained}
+    for record in build_coco_records(shared, selected):
         yield replace(record, obj_id="lvis:" + record.obj_id.removeprefix("coco:"),
                       source="lvis", novelty=novelty_by_category[record.category_id])
