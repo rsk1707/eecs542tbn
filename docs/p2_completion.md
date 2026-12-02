@@ -1,7 +1,9 @@
-# P2 completion handoff — updated 2026-12-01
+# P2 completion handoff — updated 2026-12-02
 
 For a teammate-facing overview of completed P2 work, code locations, artifact
 paths and consumption examples, start with [the P2 reference](p2_reference.md).
+P3/P5 category approval and the LVIS production follow-up are recorded in
+[p2_lvis_production.md](p2_lvis_production.md).
 
 ## Current status
 
@@ -49,17 +51,25 @@ recomputed shared IoU from every saved failure RLE, verified the P5 prompt hook
 and confirmed training/validation image disjointness. Small manifests, the
 verification receipt and P3-generated summary tables are committed under
 `results/p2_real_dino_0/`, with a TRAIN-only entry in `results/runs_index.csv`.
-The category proposal remains unapproved; production LVIS labels are not claimed.
+P3/P5 have now approved a separate reviewed mapping (360 seen / 843 unseen).
+The LVIS production follow-up is tracked in [p2_lvis_production.md](p2_lvis_production.md).
 
 | P2 task | Code/review artifact | Production requirement |
 |---|---|---|
-| COCO/LVIS categories | All 1,203 rows proposed in `data/lvis_category_proposal.json`; 50 semantic overrides versioned separately | P3/P5 agreement and per-category review |
-| Full COCO/LVIS records | Full COCO train and val complete; LVIS tooling includes novelty **by size bin** | Final category review before LVIS preparation |
+| COCO/LVIS categories | Original proposal plus accepted `data/lvis_category_review_p3.json`: 360 seen / 843 unseen | P3/P5 approval complete; annotation binding passed |
+| Full COCO/LVIS records | Full COCO train and val complete; approved LVIS preparation submitted with novelty **by size bin** | [LVIS production status](p2_lvis_production.md) |
 | Real training failures | Full export, mining and handoff verification complete; 4,869 failures saved | Ready for P4/P5 consumption |
 | P4/P5 consumption | `RealFailurePrompts` uses existing `prompt_fn`/`extra_meta` hooks | P4 owns real/mixed/matched variants; P5 owns retraining |
-| LVIS image resolution | `data/images.py` handles `coco_url`, both image splits and existing COCO file names; shared image access verified | LVIS integration after category review |
+| LVIS image resolution | `data/images.py` handles `coco_url`, both image splits and existing COCO file names; shared image access verified | Ready for LVIS evaluation |
 
-## Category decisions to review
+## Category decisions and approval
+
+**2026-12-02:** P3's reviewed mapping is accepted by P5 (commit `e367576`):
+360 seen / 843 unseen categories; both agreement references are in
+`data/lvis_category_review_p3.json`. P3's 25% overlap rule moves 118 categories
+to seen; `pipe` remains seen. Binding to the official annotations passed.
+The original proposal and its reproducibility details below remain available
+as provenance; use the accepted review for production.
 
 The committed proposal contains **242 proposed overlapping categories and 961
 proposed unseen categories**. These are category-vocabulary counts, not measured
@@ -79,12 +89,10 @@ reject misleading taxonomy matches: wild cougar is not a domestic cat; pancakes,
 waffles and tortillas are not COCO's cake dessert. Conservative exclusions such
 as coffee-table/dining-table overlap are explicitly identified for review.
 
-The existing project plan (`docs/next_steps.md`, P2 task 1) says to **"Agree the
-decisions with P3 and P5"**. This change does not claim that agreement. After the
-review, record the actual agreement references under `team_review.p3` and `.p5`
-in the proposal and mark the reviewed rows with their final decisions and notes.
-`bind-review` validates category identities and attaches actual annotation hashes;
-it does not mark categories reviewed automatically.
+The existing project plan (`docs/next_steps.md`, P2 task 1) requires agreement
+with P3/P5. That agreement and all reviewed rows are now recorded in the separate
+accepted file. `bind-review` validates category identities and attaches actual
+annotation hashes; it does not mark categories reviewed automatically.
 
 To reproduce the proposal, install nltk locally and provide an extracted WordNet
 3.0 corpus under an `nltk_data/corpora/wordnet` directory. The category input may
@@ -110,15 +118,16 @@ relative paths below use `configs/paths/greatlakes.yaml`.
 ```bash
 export PC_ROOT=/scratch/eecs542f26s001_class_root/eecs542f26s001_class/srikrish/eecs542tbn
 
-# Once the category proposal is actually reviewed, bind it to the annotations.
+# Bind the accepted P3/P5 review to the annotations (use fresh output names).
 sbatch --account=eecs542f26s001_class --job-name=p2_bind slurm/run_cpu.sbatch \
   scripts/prepare_p2_rq3.py --paths configs/paths/greatlakes.yaml bind-review \
-  --proposal data/lvis_category_proposal.json --output rq3_category_review.json
+  --proposal data/lvis_category_review_p3.json --output rq3_category_review.json
 
-# Submit after bind-review succeeds. Preparation refuses existing output dirs.
-sbatch --account=eecs542f26s001_class --job-name=p2_rq3 --mem=32G --time=04:00:00 \
+# Submit after bind-review succeeds; reuse the completed COCO datasets.
+# Preparation refuses existing output dirs: use a fresh output name.
+sbatch --account=eecs542f26s001_class --job-name=p2_lvis --mem=12G --time=01:00:00 \
   slurm/run_cpu.sbatch scripts/prepare_p2_rq3.py --paths configs/paths/greatlakes.yaml \
-  prepare --category-review rq3_category_review.json --output-dir rq3_full_s0
+  prepare-lvis --category-review rq3_category_review.json --output-dir NEW_lvis_directory
 ```
 
 Report `inventory.objects_lvis_val.jsonl.novelty_by_size` from the completion
@@ -242,14 +251,17 @@ training-image split for calibration and never mine demo validation failures.
 We represent each object with its dataset-namespaced annotation ID, original
 image ID, category, box and original-resolution COCO RLE. We exclude crowds and
 objects whose box width and height are both below 32 pixels, retaining long thin
-objects. COCO training selection excludes every LVIS validation image before
+objects. LVIS masks with zero rasterized pixels are excluded with their IDs and
+reason in the preparation manifest; the official mast annotation `151441` is
+the sole such retained candidate. COCO training selection excludes every LVIS validation image before
 subsampling. LVIS prompts use the first category synonym. To mine real training
 errors, we query GT-present categories and use the shared mask-IoU Hungarian
 matcher to associate detections with retained objects, including the shared
 crowd/filtered-object ignore policy. Matched initial masks in the specified IoU
 range become candidates, with the actual prompt and detector provenance retained.
-Unseen-category claims require the reviewed semantic mapping and the trained
-corrector's observed category coverage; production RQ3 results are not yet available.
+Unseen-category claims use the P3/P5-reviewed mapping and the trained corrector's
+observed category coverage. Preparation status is in `p2_lvis_production.md`;
+dataset inventories do not establish RQ3 corrector performance.
 
 ## Validation performed
 
@@ -263,3 +275,8 @@ The separate completed GPU jobs and all-object verification establish the
 production handoff described above; CPU tests alone do not establish inference
 behavior. The mining summaries describe a training pool, not held-out evaluation
 or learned-corrector performance.
+
+The LVIS production fix adds an explicit empty-raster exclusion audit and an
+LVIS-only command. Its local full suite passed **190 tests, 6 skipped**,
+including **59 P2 tests**. Final LVIS counts and independent verification are
+recorded in [p2_lvis_production.md](p2_lvis_production.md).

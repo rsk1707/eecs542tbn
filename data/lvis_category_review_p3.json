@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "status": "reviewed by P3 (2026-11-30); P5 agreement pending",
+ "status": "reviewed by P3 (2026-11-30) and P5 (2026-12-02)",
  "lvis_catalog_sha256": "997855cec3a34ffebaabb18d5d61efb866f87c83fe000174a703fa88ce10d791",
  "policy": "exclude exact and ancestor/descendant COCO synset overlap; manually review all other overlap; then P3 data check: proposed-unseen categories with >= 25% of LVIS-val objects matching a COCO object (mask IoU >= 0.5) are relabelled seen (docs/p3_category_review.md)",
  "coco_synsets_missing_from_wordnet": [
