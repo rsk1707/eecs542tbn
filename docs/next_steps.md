@@ -4,6 +4,16 @@
 Agents: read `CLAUDE.md` first, then this file, then your own role section. If this file and `CLAUDE.md` disagree,
 `CLAUDE.md` wins; raise the conflict in a PR comment instead of silently picking one.
 
+**Update 2026-12-02 (P1):** the RQ2 variants (`real` / `matched` / `mixed`) are done: none beats synthetic-only v1 beyond noise (full table in
+`CLAUDE.md` section 12, tables in `results/rq2*_rq0_0/`). Remaining before the Dec 5 freeze:
+
+1. **P3:** add the three RQ2 runs to `scripts/make_final_results.py` / `results/final/` (use `harm_by_start*`, compare within a run; the poster
+   claim is "weak synthetic-to-real transfer", not "real data helps").
+2. **P3 + P5:** agree the LVIS category file today. If it is not agreed by Dec 3, RQ3 is dropped and the report says so.
+3. **P4:** review the `perturb/training.py` change in the PR for `p1/rq2-variants`.
+4. **P1:** tag `freeze-2026-12-05` on `main`, GPU-hour tally (RQ2: about 2.9 GPU-hours).
+5. Everyone: no new experiments after Dec 3; write-up and poster.
+
 ## 0. Schedule
 
 | Date | What |

@@ -5,9 +5,15 @@ module decides *which prompts* an object contributes, so P5's generator stays va
 
   synthetic  the clean GT box (optional) plus `n_perturbed` random shift / scale / truncate boxes from
              `sample_perturbation` (levels drawn from TRAIN_RANGES; one random type per box)
-  real       real detector / SAM 3 text failures mined by P2 on COCO train         (not available yet)
-  mixed      real + synthetic                                                      (not available yet)
-  matched    the objects and count of `real`, with synthetic perturbations instead (not available yet)
+  real       the clean GT box, plus for every object P2 mined as a real failure (`real.failures`) the detector box
+             that failed, replayed exactly (P2's `RealFailurePrompts`)
+  matched    the same objects as `real`, but with `n_perturbed` synthetic boxes instead of the real one
+  mixed      real + matched: both the real box and the synthetic boxes of every mined object
+
+`real`, `matched` and `mixed` share the clean-box samples of all objects and differ only in the extra prompts of
+the mined objects, so the comparison isolates where the wrong boxes come from (RQ2). The clean boxes matter: they
+are the good masks the corrector must learn to leave alone (RQ4). The object pool is the caller's records
+(use `max_objects_per_image=None` to keep every mined failure).
 
 Prompts are drawn from `object_rng(seed, obj_id, "train")`, so an object's prompts do not depend on which
 other objects or images were processed. Every sample's metadata records the perturbation and its severity
@@ -40,14 +46,30 @@ def synthetic_prompts(rec: ObjectRecord, seed: int = 0, n_perturbed: int = 1, in
     return prompts
 
 
-def make_prompt_fn(train_data: str = "synthetic", **kwargs) -> PromptFn:
-    """Prompt generator for one `train_data` variant. kwargs go to `synthetic_prompts`."""
+def make_prompt_fn(train_data: str = "synthetic", real=None, **kwargs) -> PromptFn:
+    """Prompt generator for one `train_data` variant. kwargs go to `synthetic_prompts`.
+
+    `real` is P2's `RealFailurePrompts` (or anything with a `.failures` dict keyed by obj_id that is callable
+    like a prompt_fn); required for real / matched / mixed. `n_perturbed` defaults to 1, the count of `real`.
+    """
     if train_data not in TRAIN_DATA:
         raise ValueError(f"unknown train_data {train_data!r}; expected one of {TRAIN_DATA}")
-    if train_data != "synthetic":
-        raise NotImplementedError(f"train_data={train_data!r} needs P2's mined real failures on COCO train "
-                                  "(docs/next_steps.md, P2 task 3); only 'synthetic' is available now")
-    return lambda rec, objs: synthetic_prompts(rec, **kwargs)
+    if train_data == "synthetic":
+        return lambda rec, objs: synthetic_prompts(rec, **kwargs)
+    if real is None:
+        raise ValueError(f"train_data={train_data!r} needs real=RealFailurePrompts(...) (P2's mined failures)")
+    include_clean = kwargs.pop("include_clean", True)
+
+    def prompt_fn(rec: ObjectRecord, objs: list[ObjectRecord]) -> list[Prompt]:
+        prompts = [Prompt(box=[float(v) for v in rec.gt_box], origin="gt")] if include_clean else []
+        if rec.obj_id in real.failures:
+            if train_data in ("real", "mixed"):
+                prompts += real(rec, objs)
+            if train_data in ("matched", "mixed"):
+                prompts += synthetic_prompts(rec, include_clean=False, **kwargs)
+        return prompts
+
+    return prompt_fn
 
 
 def sample_meta(prompt: Prompt, rec: ObjectRecord, neighbors: list[ObjectRecord],
@@ -69,3 +91,19 @@ class SeverityMeta:
         if rec.image_id != self._image_id:
             self._image_id, self._cache = rec.image_id, {}
         return sample_meta(prompt, rec, neighbors, self._cache)
+
+
+class VariantMeta(SeverityMeta):
+    """`extra_meta` for the real / matched / mixed variants: severity from `describe()` for clean and synthetic
+    prompts, P2's stored mining provenance for real ones. Every row gets the same perturbation columns plus
+    `prompt_source` (gt / synthetic / real)."""
+
+    def __init__(self, real):
+        super().__init__()
+        self.real = real
+
+    def __call__(self, prompt: Prompt, rec: ObjectRecord, neighbors: list[ObjectRecord]) -> dict:
+        if prompt.origin in ("gt", "perturbed"):
+            return {**super().__call__(prompt, rec, neighbors),
+                    "prompt_source": "gt" if prompt.origin == "gt" else "synthetic"}
+        return {**perturbation_fields(prompt), **self.real.extra_meta(prompt, rec, neighbors), "prompt_source": "real"}
