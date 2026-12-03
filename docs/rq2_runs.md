@@ -55,3 +55,9 @@ P3's `harm_by_start` tables (failing / good masks, gain, harm, % acted) on the G
 training failures are Grounding DINO's, so SAM 3 text is the transfer test. Compare within a run (SAM 3 batch noise changes
 step-0 masks by a hair across runs). If `real` does not beat `matched` or the synthetic baseline, report that: RQ2's answer
 is then "real failures do not help", with the measured numbers.
+
+## Results (2026-12-02)
+
+All three variants ran on the GPU (jobs 141456-141458, about 2.9 GPU-hours in total). None beats synthetic-only v1 on real detector
+boxes beyond noise; `matched` and `mixed` are slightly worse. Table, bootstrap and caveats: `CLAUDE.md` section 12, decisions log
+2026-12-02. Per-object results and tables: `results/rq2{real,matched,mixed}_rq0_0/`.
