@@ -1,6 +1,6 @@
 # LVIS seen/unseen review: evidence from COCO overlap (P3, 2026-11-30)
 
-**Status (2026-11-30): P3 (Divya) accepted the 25% rule below; P5 agreement pending.** The reviewed file is `data/lvis_category_review_p3.json` (P2's proposal with the rule applied: 118 categories moved to seen, giving 360 seen / 843 unseen of 1,203; `pipe` kept seen; P2's `validate_category_review` passes). It records only `team_review.p3`, so P2's `bind-review` refuses it until P5 adds `team_review.p5`. P2's proposal
+**Status (2026-12-02): P3 (Divya) and P5 (Sharvani) accepted the 25% rule below.** The reviewed file is `data/lvis_category_review_p3.json` (P2's proposal with the rule applied: 118 categories moved to seen, giving 360 seen / 843 unseen of 1,203; `pipe` kept seen; P2's `validate_category_review` passes). P5 added `team_review.p5` in commit `e367576`; both agreement references are now recorded. Binding to the official annotations succeeded; production status and artifacts: [`p2_lvis_production.md`](p2_lvis_production.md). P2's original proposal
 (`data/lvis_category_proposal.json` on `p2/complete-data-handoffs`) labels 242 LVIS categories seen and 961 unseen
 from WordNet relations. LVIS images are COCO images, so we can also check the labels against the data: for every
 LVIS-val object, `scripts/p3_category_overlap.py` finds the best mask IoU with any COCO train/val annotation on the

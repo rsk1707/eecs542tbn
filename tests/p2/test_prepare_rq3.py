@@ -7,9 +7,9 @@ import sys
 import pytest
 
 from promptcorrect.data.prepare import file_sha256
-from promptcorrect.data.prepare_rq3 import prepare_rq3, write_category_review
+from promptcorrect.data.prepare_rq3 import prepare_lvis, prepare_rq3, write_category_review
 from promptcorrect.data.records import read_records
-from test_lvis import lvis_fixture, reviewed_fixture
+from test_lvis import empty_raster_annotation, lvis_fixture, reviewed_fixture
 from test_records import coco_fixture
 
 
@@ -113,3 +113,47 @@ def test_interruption_never_writes_completion_manifest(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="interrupted"):
         prepare_rq3(*paths, tmp_path / "partial")
     assert not (tmp_path / "partial/manifest.json").exists()
+
+
+def test_lvis_only_cli_audits_exclusions_without_rebuilding_coco(tmp_path):
+    paths = inputs(tmp_path)
+    lvis = json.loads(paths[2].read_text())
+    lvis["annotations"].append(empty_raster_annotation())
+    paths[2].write_text(json.dumps(lvis))
+    review = json.loads(paths[3].read_text())
+    review["sources_sha256"]["lvis"] = file_sha256(paths[2])
+    review["team_review"] = {"p3": "Fixture P3 agreement", "p5": "Fixture P5 agreement"}
+    paths[3].write_text(json.dumps(review))
+    config = tmp_path / "paths.yaml"
+    config.write_text(f"data_root: {tmp_path}\n")
+    result = subprocess.run([
+        sys.executable, "scripts/prepare_p2_rq3.py", "--paths", str(config), "prepare-lvis",
+        "--coco-val", "val.json", "--lvis-val", "lvis.json", "--category-review", "review.json",
+        "--output-dir", "lvis_only",
+    ], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    out = tmp_path / "lvis_only"
+    manifest = json.loads((out / "manifest.json").read_text())
+    assert manifest["dataset"] == "lvis_val"
+    assert not (out / "objects_train.jsonl").exists()
+    assert not (out / "objects_val.jsonl").exists()
+    assert manifest["inventory"]["objects_lvis_val.jsonl"]["n_objects"] == 5
+    assert manifest["excluded_annotations"] == [{
+        "obj_id": "lvis:151441", "image_id": 10, "category_id": 1, "reason": "empty_rasterized_mask"}]
+    assert json.loads((out / "excluded_annotations.json").read_text())["annotations"] == manifest["excluded_annotations"]
+    for name, digest in manifest["artifacts_sha256"].items():
+        assert file_sha256(out / name) == digest
+    with pytest.raises(FileExistsError):
+        prepare_lvis(paths[1], paths[2], paths[3], out)
+
+
+def test_lvis_only_requires_team_agreement_and_matching_annotation_hashes(tmp_path):
+    paths = inputs(tmp_path)
+    out = tmp_path / "out"
+    with pytest.raises(ValueError, match="agreement"):
+        prepare_lvis(paths[1], paths[2], paths[3], out)
+    assert not out.exists()
+    paths[2].write_text(paths[2].read_text() + "\n")
+    with pytest.raises(ValueError, match="different"):
+        prepare_lvis(paths[1], paths[2], paths[3], out)
+    assert not out.exists()

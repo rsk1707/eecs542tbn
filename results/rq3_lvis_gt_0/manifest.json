@@ -1,0 +1,32 @@
+{
+  "sources": [
+    "gt"
+  ],
+  "methods": [
+    "oracle_clicks",
+    "b3_unc_click",
+    "corrector_v1"
+  ],
+  "correctors": {
+    "corrector_v1": {
+      "train_run": "p5v1_train_0",
+      "epoch": 25,
+      "calib_run": "p5v1_calib_0",
+      "err_threshold": 0.7,
+      "quality_threshold": 0.67,
+      "feedback": true
+    }
+  },
+  "max_clicks": 1,
+  "use_prev_mask": true,
+  "max_images": 5000,
+  "seconds": 5264.9,
+  "n_rows": 234541,
+  "n_objects": 38046,
+  "n_images": 5000,
+  "inputs": {
+    "records_sha256": "39f87a2065b4a6dbfcb9419cfd4f6d715b2e4076e99dd84d95aaf7a96d0d55e6",
+    "annotations_sha256": "2bf946b92c3037f53c172d80017f5b74ea035f00a21b20e0766b3b638b2363f9"
+  },
+  "notes": "boundary_iou at step 0 only; SAM 3 hole filling off; sam3_text detections at the export threshold"
+}

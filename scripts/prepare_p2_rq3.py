@@ -5,7 +5,7 @@ import json
 
 from promptcorrect.data.prepare import rooted_path
 from promptcorrect.data.category_review import bind_category_review
-from promptcorrect.data.prepare_rq3 import prepare_rq3, prepare_training, write_category_review
+from promptcorrect.data.prepare_rq3 import prepare_lvis, prepare_rq3, prepare_training, write_category_review
 
 
 def main() -> None:
@@ -15,8 +15,9 @@ def main() -> None:
     draft = commands.add_parser("draft-review", help="write unreviewed synset candidates")
     prepare = commands.add_parser("prepare", help="require reviewed decisions and build records")
     training = commands.add_parser("prepare-train", help="prepare leakage-safe training records without category labels")
+    lvis = commands.add_parser("prepare-lvis", help="prepare approved LVIS records without rebuilding COCO")
     bind = commands.add_parser("bind-review", help="bind reviewed proposal to actual annotations")
-    for command in (draft, prepare, training, bind):
+    for command in (draft, prepare, training, bind, lvis):
         command.add_argument("--coco-val", default="coco/annotations/instances_val2017.json")
         command.add_argument("--lvis-val", default="lvis/lvis_v1_val.json")
     draft.add_argument("--coco-synsets", required=True)
@@ -24,6 +25,8 @@ def main() -> None:
     bind.add_argument("--proposal", required=True, help="proposal path, relative to current directory")
     bind.add_argument("--output", required=True, help="relative to data_root")
     prepare.add_argument("--category-review", required=True)
+    lvis.add_argument("--category-review", required=True)
+    lvis.add_argument("--output-dir", required=True)
     for command in (prepare, training):
         command.add_argument("--coco-train", default="coco/annotations/instances_train2017.json")
         command.add_argument("--output-dir", required=True)
@@ -37,6 +40,9 @@ def main() -> None:
     elif args.command == "bind-review":
         result = bind_category_review(args.proposal, resolve(args.coco_val), resolve(args.lvis_val),
                                       resolve(args.output))
+    elif args.command == "prepare-lvis":
+        result = prepare_lvis(resolve(args.coco_val), resolve(args.lvis_val),
+                              resolve(args.category_review), resolve(args.output_dir))
     elif args.command == "prepare-train":
         result = prepare_training(resolve(args.coco_train), resolve(args.coco_val),
                                   resolve(args.lvis_val), resolve(args.output_dir),

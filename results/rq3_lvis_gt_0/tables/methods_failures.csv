@@ -1,0 +1,4 @@
+prompt_origin,method,0,1,n
+gt,b3_unc_click,0.5423,0.5245,7165
+gt,corrector_v1,0.5423,0.528,7165
+gt,oracle_clicks,0.5423,0.6338,7165
