@@ -10,3 +10,4 @@ p2_real_dino_0,P2,2026-12-01,1e1f2514f456aac23ffdd8f27e5268cb73a38bfd,/scratch/e
 rq2real_eval_0,P5,2026-12-02,1b707a6812ef1ada50964981a00be8b7cf221571,/home/srikrish/pc_runs/rq2real_eval_0,"corrector_v1 eval, feedback=True, thr=(0.5, 0.67), train=rq2real_train_0",,,,,,,,,0.0162,0.8169,,
 rq2matched_eval_0,P5,2026-12-02,1b707a6812ef1ada50964981a00be8b7cf221571+dirty,/home/srikrish/pc_runs/rq2matched_eval_0,"corrector_v1 eval, feedback=True, thr=(0.7, 0.63), train=rq2matched_train_0",,,,,,,,,0.0161,0.7309,,
 rq2mixed_eval_0,P5,2026-12-02,1b707a6812ef1ada50964981a00be8b7cf221571+dirty,/home/srikrish/pc_runs/rq2mixed_eval_0,"corrector_v1 eval, feedback=True, thr=(0.3, 0.52), train=rq2mixed_train_0",,,,,,,,,0.0079,0.215,,
+rq3_lvis_gt_0,P3,2026-12-04,a3ce1151640605f3bdf0ba95aa249ebf18f6cbf6,results/rq3_lvis_gt_0,"RQ3: LVIS val, first 5000 images, GT boxes, P3/P5 25% category review; v1 +fb, unc click, ideal click, 1 step",,,0.837,0.1883,,,,,,,,
