@@ -25,6 +25,63 @@ def _write(value: dict, path: str | Path) -> None:
         stream.write("\n")
 
 
+def _write_inventory(records, path: Path, n_images: int) -> dict:
+    counts, sizes, categories, images = Counter(), Counter(), Counter(), set()
+    novelty_sizes = {"seen": Counter(), "unseen": Counter()}
+
+    def counted():
+        for record in records:
+            counts[record.novelty] += 1
+            sizes[record.size_bin] += 1
+            novelty_sizes[record.novelty][record.size_bin] += 1
+            categories[str(record.category_id)] += 1
+            images.add(record.image_id)
+            yield record
+
+    write_records(counted(), path)
+    return {"n_selected_images": n_images, "n_images_with_objects": len(images),
+            "n_objects": sum(counts.values()), "novelty": dict(counts),
+            "size_bins": dict(sizes), "categories": dict(categories),
+            "novelty_by_size": {key: dict(value) for key, value in novelty_sizes.items()}}
+
+
+def prepare_lvis(coco_val_file: str | Path, lvis_val_file: str | Path,
+                 review_file: str | Path, output_dir: str | Path) -> dict:
+    """Prepare only approved LVIS evaluation records; reuse existing COCO data."""
+    output_dir = Path(output_dir)
+    if output_dir.exists():
+        raise FileExistsError(output_dir)
+    inputs = {"coco_val": coco_val_file, "lvis_val": lvis_val_file, "category_review": review_file}
+    hashes = {key: file_sha256(path) for key, path in inputs.items()}
+    coco, lvis, review = _read(coco_val_file), _read(lvis_val_file), _read(review_file)
+    if review.get("sources_sha256", {}).get("coco") != hashes["coco_val"] or review.get(
+        "sources_sha256", {}
+    ).get("lvis") != hashes["lvis_val"]:
+        raise ValueError("Category review was drafted for different COCO-val/LVIS annotations")
+    if not review.get("team_review", {}).get("p3") or not review.get("team_review", {}).get("p5"):
+        raise ValueError("Record P3 and P5 category-policy agreement before production use")
+    novelty = validate_category_review(review, coco["categories"], lvis["categories"])
+    output_dir.mkdir(parents=True, exist_ok=False)
+    _write(review, output_dir / "category_review.json")
+    exclusions = []
+    inventory = _write_inventory(build_lvis_records(lvis, novelty, excluded_annotations=exclusions),
+                                 output_dir / "objects_lvis_val.jsonl", len(lvis["images"]))
+    _write({"annotations": exclusions}, output_dir / "excluded_annotations.json")
+    artifacts = ("category_review.json", "objects_lvis_val.jsonl", "excluded_annotations.json")
+    manifest = {
+        "schema_version": 1, "dataset": "lvis_val", "sources_sha256": hashes,
+        "inventory": {"objects_lvis_val.jsonl": inventory}, "excluded_annotations": exclusions,
+        "artifacts_sha256": {name: file_sha256(output_dir / name) for name in artifacts},
+        "git_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        "dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip()),
+        "filter": "iscrowd == 0 and not (box_w < 32 and box_h < 32); exclude empty rasterized LVIS masks",
+        "novelty_policy": review.get("policy", "explicit reviewed category decisions"),
+        "versions": {name: importlib.metadata.version(name) for name in ("numpy", "pycocotools")},
+    }
+    _write(manifest, output_dir / "manifest.json")
+    return manifest
+
+
 def write_category_review(coco_file: str | Path, lvis_file: str | Path,
                           synsets_file: str | Path, output: str | Path) -> dict:
     """Write an unreviewed candidate map; annotation files stay outside git."""
@@ -133,40 +190,27 @@ def prepare_rq3(coco_train_file: str | Path, coco_val_file: str | Path,
     output_dir.mkdir(parents=True, exist_ok=False)
     write_split(split, output_dir / "splits.json")
     _write(review, output_dir / "category_review.json")
+    exclusions = []
     builders = {
         "objects_train.jsonl": (build_coco_records(train, split["train"]), len(split["train"])),
         "objects_val.jsonl": (build_coco_records(val, split["val"]), len(split["val"])),
-        "objects_lvis_val.jsonl": (build_lvis_records(lvis, novelty), len(lvis["images"])),
+        "objects_lvis_val.jsonl": (build_lvis_records(lvis, novelty, excluded_annotations=exclusions), len(lvis["images"])),
     }
     inventory = {}
     for filename, (records, n_images) in builders.items():
-        counts, sizes, categories, images = Counter(), Counter(), Counter(), set()
-        novelty_sizes = {"seen": Counter(), "unseen": Counter()}
-
-        def counted():
-            for record in records:
-                counts[record.novelty] += 1
-                sizes[record.size_bin] += 1
-                novelty_sizes[record.novelty][record.size_bin] += 1
-                categories[str(record.category_id)] += 1
-                images.add(record.image_id)
-                yield record
-
-        write_records(counted(), output_dir / filename)
-        inventory[filename] = {"n_selected_images": n_images, "n_images_with_objects": len(images),
-                               "n_objects": sum(counts.values()), "novelty": dict(counts),
-                               "size_bins": dict(sizes), "categories": dict(categories),
-                               "novelty_by_size": {key: dict(value) for key, value in novelty_sizes.items()}}
+        inventory[filename] = _write_inventory(records, output_dir / filename, n_images)
+    _write({"annotations": exclusions}, output_dir / "excluded_annotations.json")
     manifest = {
         "schema_version": 1, "seed": seed, "train_count": train_count,
         "n_eligible_train_images": n_eligible,
         "n_lvis_val_excluded_from_train": len(split["lvis_val_excluded_from_train"]),
         "sources_sha256": hashes, "inventory": inventory,
         "artifacts_sha256": {name: file_sha256(output_dir / name) for name in
-                             ["splits.json", "category_review.json", *builders]},
+                             ["splits.json", "category_review.json", "excluded_annotations.json", *builders]},
+        "excluded_annotations": exclusions,
         "git_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], text=True).strip()),
-        "filter": "iscrowd == 0 and not (box_w < 32 and box_h < 32)",
+        "filter": "iscrowd == 0 and not (box_w < 32 and box_h < 32); exclude empty rasterized LVIS masks",
         "novelty_policy": "explicit reviewed category decisions; relative to COCO corrector training",
         "versions": {name: importlib.metadata.version(name) for name in ("numpy", "pycocotools")},
         "thinness": "squared pixel-edge perimeter (including holes) / decoded mask area",
