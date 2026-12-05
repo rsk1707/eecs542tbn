@@ -90,32 +90,35 @@ def markdown(h: pd.DataFrame) -> str:
     return "\n".join(out)
 
 
+POSTER = {"font.size": 16, "axes.titlesize": 18, "axes.labelsize": 17, "xtick.labelsize": 15, "ytick.labelsize": 15}
+
+
 def gain_vs_harm(h: pd.DataFrame, path: Path) -> None:
-    fig, axes = plt.subplots(1, 4, figsize=(15, 4), sharey=True)
-    for ax, src in zip(axes, RUNS):
-        d = h[h.source == src].pivot_table(index="row", columns="start", values=["mean_gain", "harm_rate"])
-        for row, (_, fb, color, marker) in ROWS.items():
-            if row not in d.index:
-                continue
-            x, y = 100 * d.loc[row, ("harm_rate", ">=0.75")], d.loc[row, ("mean_gain", "<0.75")]
-            ax.scatter(x, y, s=90 if marker == "*" else 50, marker=marker, zorder=3, linewidths=1.5,
-                       facecolors="none" if fb else color, edgecolors=color, label=row)
-            if row in ("corrector v1 +fb", "ideal click +fb", "corrector v0"):  # the rest via the legend
-                ax.annotate(row, (x, y), xytext=(6, 4), textcoords="offset points", fontsize=8, color="#333333")
-        ax.axhline(0, color="#bbbbbb", lw=0.8, zorder=1)
-        ax.axvline(5, color="#bbbbbb", lw=0.8, ls="--", zorder=1)
-        ax.set_title(SOURCE[src], fontsize=10)
-        ax.set_xlabel("harm on good masks (%)")
-        ax.spines[["top", "right"]].set_visible(False)
-    axes[0].set_ylabel("mean IoU gain on failing masks")
-    axes[0].text(5.3, axes[0].get_ylim()[1] * 0.95, "5% harm limit", fontsize=7, color="#888888", va="top")
-    h_, l_ = axes[0].get_legend_handles_labels()
-    fig.legend(h_, l_, loc="lower center", ncol=9, frameon=False, fontsize=8, bbox_to_anchor=(0.5, -0.04))
-    fig.suptitle("One correction step: gain on failing masks vs harm on good masks (filled: no feedback, hollow: "
-                 "previous logits fed back)", fontsize=11)
-    fig.tight_layout(rect=(0, 0.05, 1, 1))
-    fig.savefig(path, dpi=200, bbox_inches="tight")
-    plt.close(fig)
+    with plt.rc_context(POSTER):
+        fig, axes = plt.subplots(1, 4, figsize=(20, 5.6), sharey=True)
+        for ax, src in zip(axes, RUNS):
+            d = h[h.source == src].pivot_table(index="row", columns="start", values=["mean_gain", "harm_rate"])
+            for row, (_, fb, color, marker) in ROWS.items():
+                if row not in d.index:
+                    continue
+                x, y = 100 * d.loc[row, ("harm_rate", ">=0.75")], d.loc[row, ("mean_gain", "<0.75")]
+                ax.scatter(x, y, s=330 if marker == "*" else 150, marker=marker, zorder=3, linewidths=2.5,
+                           facecolors="none" if fb else color, edgecolors=color, label=row)
+            ax.axhline(0, color="#bbbbbb", lw=1, zorder=1)
+            ax.axvline(5, color="#888888", lw=1.2, ls="--", zorder=1)
+            ax.set_title(SOURCE[src])
+            ax.set_xlabel("harm on good masks (%)")
+            ax.spines[["top", "right"]].set_visible(False)
+        axes[0].set_ylabel("mean IoU gain on failing masks")
+        handles, labels = axes[0].get_legend_handles_labels()
+        limit = axes[0].axvline(5, color="#888888", lw=1.2, ls="--")
+        fig.legend([*handles, limit], [*labels, "5% harm limit"], loc="lower center", ncol=5, frameon=False,
+                   fontsize=15, bbox_to_anchor=(0.5, -0.17), markerscale=1.0)
+        fig.suptitle("One correction step: gain on failing masks vs harm on good masks  "
+                     "(filled: no feedback, hollow: previous logits fed back)", fontsize=19)
+        fig.tight_layout(rect=(0, 0.02, 1, 1))
+        fig.savefig(path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
 
 
 def transfer(h: pd.DataFrame, path: Path) -> None:
@@ -126,28 +129,30 @@ def transfer(h: pd.DataFrame, path: Path) -> None:
     bars = {"best rule": (best_rule, "#D55E00"),
             "corrector v1 +fb": (f[f.row == "corrector v1 +fb"].set_index("source").mean_gain, "#0072B2"),
             "ideal click +fb": (f[f.row == "ideal click +fb"].set_index("source").mean_gain, "#000000")}
-    fig, ax = plt.subplots(figsize=(8, 4))
-    w = 0.26
-    for i, (name, (v, color)) in enumerate(bars.items()):
-        v = v.reindex(order)
-        xs = [k + (i - 1) * (w + 0.02) for k in range(len(order))]
-        ax.bar(xs, v, width=w, color=color, label=name)
-        for x, y in zip(xs, v):
-            ax.text(x, y + 0.003, f"{y:+.3f}", ha="center", va="bottom", fontsize=7, color="#333333")
-    ax.set_xticks(range(len(order)), [SOURCE[s] for s in order], fontsize=9)
-    top = 1.18 * max(v.max() for v, _ in bars.values())
-    ax.set_ylim(top=top)
-    ax.axvline(0.5, color="#bbbbbb", lw=0.8, ls="--")
-    ax.text(0, top, "training-like", ha="center", va="top", fontsize=8, color="#888888")
-    ax.text(2, top, "real prompts", ha="center", va="top", fontsize=8, color="#888888")
-    ax.axhline(0, color="#999999", lw=0.8)
-    ax.set_ylabel("mean IoU gain on failing masks")
-    ax.set_title("Corrector v1 helps on synthetic boxes, barely on real detector boxes", fontsize=11)
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False, fontsize=8, loc="upper right", bbox_to_anchor=(1, 0.95))
-    fig.tight_layout()
-    fig.savefig(path, dpi=200, bbox_inches="tight")
-    plt.close(fig)
+    with plt.rc_context(POSTER):
+        fig, ax = plt.subplots(figsize=(13, 5.6))
+        w = 0.26
+        for i, (name, (v, color)) in enumerate(bars.items()):
+            v = v.reindex(order)
+            xs = [k + (i - 1) * (w + 0.02) for k in range(len(order))]
+            ax.bar(xs, v, width=w, color=color, label=name)
+            for x, y in zip(xs, v):
+                ax.annotate(f"{y:+.3f}", (x, y), xytext=(0, 4), textcoords="offset points", ha="center",
+                            va="bottom", fontsize=13, color="#222222")
+        ax.set_xticks(range(len(order)), [SOURCE[s].replace(" (synthetic)", "\n(synthetic)") for s in order])
+        top = 1.3 * max(v.max() for v, _ in bars.values())
+        ax.set_ylim(top=top)
+        ax.axvline(0.5, color="#bbbbbb", lw=1, ls="--")
+        ax.text(0, top, "training-like", ha="center", va="top", fontsize=15, color="#666666")
+        ax.text(2, top, "real prompts", ha="center", va="top", fontsize=15, color="#666666")
+        ax.axhline(0, color="#999999", lw=1)
+        ax.set_ylabel("mean IoU gain on failing masks")
+        ax.set_title("Corrector v1 helps on synthetic boxes, barely on real detector boxes")
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.legend(frameon=False, fontsize=15, loc="upper right", bbox_to_anchor=(1, 0.93))
+        fig.tight_layout()
+        fig.savefig(path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
 
 
 def by_size(s: pd.DataFrame, path: Path) -> None:
@@ -155,23 +160,25 @@ def by_size(s: pd.DataFrame, path: Path) -> None:
     f = s[s.start == "<0.75"]
     order, sizes = ["perturbed", "gt", "grounding_dino", "sam3_text"], ["small", "medium", "large"]
     shade = {"small": "#9ec5f4", "medium": "#5598e7", "large": "#1c5cab"}  # one blue, light -> dark = small -> large
-    fig, ax = plt.subplots(figsize=(8, 4))
-    w = 0.26
-    for i, size in enumerate(sizes):
-        v1 = f[(f.row == "corrector v1 +fb") & (f.size_bin == size)].set_index("source").mean_gain.reindex(order)
-        oc = f[(f.row == "ideal click +fb") & (f.size_bin == size)].set_index("source").mean_gain.reindex(order)
-        xs = [k + (i - 1) * (w + 0.02) for k in range(len(order))]
-        ax.bar(xs, oc, width=w, facecolor="none", edgecolor="#000000", lw=0.8, label="ideal click +fb" if i == 0 else None)
-        ax.bar(xs, v1, width=w * 0.7, color=shade[size], label=f"v1 +fb, {size}")
-    ax.set_xticks(range(len(order)), [SOURCE[s] for s in order], fontsize=9)
-    ax.axhline(0, color="#999999", lw=0.8)
-    ax.set_ylabel("mean IoU gain on failing masks")
-    ax.set_title("Corrector v1's gain comes from large objects", fontsize=11)
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False, fontsize=8, ncol=2)
-    fig.tight_layout()
-    fig.savefig(path, dpi=200, bbox_inches="tight")
-    plt.close(fig)
+    with plt.rc_context(POSTER):
+        fig, ax = plt.subplots(figsize=(13, 5.6))
+        w = 0.26
+        for i, size in enumerate(sizes):
+            v1 = f[(f.row == "corrector v1 +fb") & (f.size_bin == size)].set_index("source").mean_gain.reindex(order)
+            oc = f[(f.row == "ideal click +fb") & (f.size_bin == size)].set_index("source").mean_gain.reindex(order)
+            xs = [k + (i - 1) * (w + 0.02) for k in range(len(order))]
+            ax.bar(xs, oc, width=w, facecolor="none", edgecolor="#000000", lw=1.5,
+                   label="ideal click +fb (outline)" if i == 0 else None)
+            ax.bar(xs, v1, width=w * 0.7, color=shade[size], label=f"v1 +fb, {size}")
+        ax.set_xticks(range(len(order)), [SOURCE[s].replace(" (synthetic)", "\n(synthetic)") for s in order])
+        ax.axhline(0, color="#999999", lw=1)
+        ax.set_ylabel("mean IoU gain on failing masks")
+        ax.set_title("Corrector v1's gain comes from large objects")
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.legend(frameon=False, fontsize=15, ncol=2, loc="upper right")
+        fig.tight_layout()
+        fig.savefig(path, dpi=200, bbox_inches="tight")
+        plt.close(fig)
 
 
 def main() -> None:
