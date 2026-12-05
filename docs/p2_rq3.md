@@ -1,12 +1,14 @@
 # P2 next handoff: leakage-safe COCO / LVIS records
 
-**2026-12-01 update:** PR #8 is merged. The complete semantic proposal, local
+**2026-12-02 update:** PRs #8 and #11 are merged. The complete semantic proposal, local
 LVIS image resolver, training-only preparation, failure miner and P4/P5 prompt
 hook are now in [`p2_completion.md`](p2_completion.md) (PR #11). Passwordless
 Great Lakes access and input audits passed. Full COCO train/val preparation and
 full-pool mining are complete: 4,869 real training failures passed all-object
 handoff verification. See that handoff for paths, summaries and job accounting.
-LVIS category agreement is not yet recorded.
+P3/P5 have approved the reviewed mapping (360 seen / 843 unseen; 25% COCO-overlap
+rule, `pipe` kept seen). Annotation binding passed; full preparation and audit
+status are in [`p2_lvis_production.md`](p2_lvis_production.md).
 
 ## Status audited 2026-11-16
 

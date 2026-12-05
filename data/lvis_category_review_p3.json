@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "status": "reviewed by P3 (2026-11-30); P5 agreement pending",
+ "status": "reviewed by P3 (2026-11-30) and P5 (2026-12-02)",
  "lvis_catalog_sha256": "997855cec3a34ffebaabb18d5d61efb866f87c83fe000174a703fa88ce10d791",
  "policy": "exclude exact and ancestor/descendant COCO synset overlap; manually review all other overlap; then P3 data check: proposed-unseen categories with >= 25% of LVIS-val objects matching a COCO object (mask IoU >= 0.5) are relabelled seen (docs/p3_category_review.md)",
  "coco_synsets_missing_from_wordnet": [
@@ -14807,6 +14807,7 @@
   }
  ],
  "team_review": {
-  "p3": "Divya (P3), 2026-11-30: accepted P2's proposal with the 25% COCO-overlap rule; evidence docs/p3_category_review.md, results/category_overlap/category_overlap.csv (job 67032723)"
+  "p3": "Divya (P3), 2026-11-30: accepted P2's proposal with the 25% COCO-overlap rule; evidence docs/p3_category_review.md, results/category_overlap/category_overlap.csv (job 67032723)",
+  "p5": "Sharvani (P5), 2026-12-02: agree with P3's 25% COCO-overlap rule as applied here (360 seen / 843 unseen, pipe kept seen). For RQ3, 'unseen' means unseen by the corrector, which is trained only on COCO train2017 images with LVIS-val images removed; report the 25% threshold with the RQ3 result."
  }
 }

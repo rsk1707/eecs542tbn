@@ -1,0 +1,4 @@
+prompt_origin,method,n,iou0,iou_final,mean_gain,below0.75_final,harm_rate,improved_rate,acted
+gt,b3_unc_click,38046,0.837,0.8267,-0.0103,0.2126,0.3132,0.168,1.0
+gt,corrector_v1,38046,0.837,0.8269,-0.0101,0.2069,0.1019,0.0462,0.1647
+gt,oracle_clicks,38046,0.837,0.8654,0.0284,0.1347,0.0722,0.499,1.0
