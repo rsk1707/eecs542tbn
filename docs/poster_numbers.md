@@ -18,6 +18,12 @@ Within one run, compare methods like for like (same objects, same step-0 mask). 
 
 Figures made for the poster (all regenerable, CPU unless noted):
 
+- `results/final/figures/rq0_{failure_bars,click_curves,unreached,overconfidence}.png`: poster-sized RQ0 figures from the committed
+  tables of `demo_rq0_1` (`python scripts/make_rq0_poster_figures.py`). `rq0_unreached` shows `not_reached@85` from `noc.csv` /
+  `noc_failures.csv`; `rq0_overconfidence` compares `pred_iou` with `mean_iou_detected` from `failure.csv`.
+- `results/final/figures/{gain_vs_harm,transfer,v1_by_size}.png`: `python scripts/make_final_results.py`.
+- Sensitivity curves (`results/sweep_results/figures/`) keep their original slide styling; the per-object data is not in git.
+
 - `results/final/figures/rq3_lvis.png`: RQ3 bar chart, `python scripts/make_rq3_figure.py` from `harm_by_start_novelty.csv` of `rq3_lvis_gt_0` (fonts sized for the poster).
 - `results/demos/` (GPU, minutes): before/after examples, `scripts/p1_make_demos.py`. Objects are picked from `rq0_v1_fb_1` by rule (v1 fixes a
   failing mask / abstains where an ideal click would help / makes a failing mask worse / damages a good mask) with a seeded draw among the top 25;
