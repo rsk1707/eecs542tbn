@@ -114,6 +114,7 @@ exclusion. It also verifies the original COCO record hashes and checks that
 training images exclude every LVIS/COCO validation image.
 
 Local suite after the fix: **190 passed, 6 skipped**, including **59 P2 tests**.
+After integration with current main, the full suite passed **193 tests, 6 skipped**.
 The full suite emits the existing P5 scalar-conversion warning.
 
 Production verification passed on 2026-12-02; its receipt and the final
