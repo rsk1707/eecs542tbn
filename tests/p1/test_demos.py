@@ -110,3 +110,20 @@ def test_rq0_poster_figures_from_committed_tables(tmp_path):
     tables = Path(__file__).resolve().parents[2] / "results" / "demo_rq0_1" / "tables"
     paths = make_all(tables, tmp_path)
     assert len(paths) == 4 and all(p.stat().st_size > 10_000 for p in paths)
+
+
+def test_poster_column_figures(tmp_path):
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root / "scripts"))
+    import make_final_results as mfr
+
+    from promptcorrect.viz import poster_column as pc
+    from promptcorrect.viz.rq0_poster import LABEL
+    h = mfr.load(root / "results", "harm_by_start")
+    pc.gain_vs_harm(h, mfr.ROWS, list(mfr.RUNS), tmp_path / "a.png")
+    pc.transfer(h, mfr.RULES, mfr.SOURCE, tmp_path / "b.png")
+    pc.failure_bars(root / "results" / "demo_rq0_1" / "tables", tmp_path / "c.png", LABEL)
+    assert all((tmp_path / n).stat().st_size > 10_000 for n in ("a.png", "b.png", "c.png"))
