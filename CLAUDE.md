@@ -5,7 +5,7 @@
 > Five people are working in parallel with five separate agents; this file is how we avoid drift.
 > If something here is wrong or outdated, fix it via a small PR (see "Keeping this file current").
 
-Last updated: 2026-12-04 (P3 RQ3 on LVIS and RQ2 table rows; P2 LVIS production verified; P1 RQ2 variants)
+Last updated: 2026-12-05 (freeze: all experiments done, poster number sources in docs/poster_numbers.md)
 
 ---
 
@@ -229,7 +229,7 @@ Local dev: `pip install torch --index-url https://download.pytorch.org/whl/cpu &
 
 **Next steps (read this first, 2026-11-19): [`docs/next_steps.md`](docs/next_steps.md)**: schedule (start Nov 21, freeze Dec 5, poster Dec 7), target table for RQ1/RQ4, per-role tasks, gates and the cut line.
 
-**Status (2026-12-02):** P2 PR #11 and P3's final eval work are merged alongside P4 synthetic samples and P5 corrector v1. Full COCO train (577,832 objects), val (28,391 objects) and 4,869 verified real training failures are ready; P4/P5 can consume `$PC_ROOT/runs/p2_real_dino_0/`. P3/P5 have approved the LVIS mapping (360 seen / 843 unseen, 25% COCO-overlap rule). P2 added an explicit zero-pixel LVIS-mask audit and LVIS-only preparation; 190 local tests pass (6 skipped). The retry's completion manifest was observed at `$PC_ROOT/data/p2_lvis_val_full_s0/`; final counts and verification job 121373 still need retrieval after SSH reconnect. Current handoff: `docs/p2_lvis_production.md`; general P2 reference: `docs/p2_reference.md`.
+**Status (2026-12-05, freeze):** all experiments are done and merged into `main`: P2's COCO/LVIS production and mined real failures (LVIS inventory verified by job 121373), P3's final RQ1/RQ4 table with the RQ2 rows (`results/final/`) and RQ3 on LVIS, P1's RQ2 variants, P5's corrector v1. Poster numbers and their sources: [`docs/poster_numbers.md`](docs/poster_numbers.md). Headline: v1 is safe on COCO (low harm), but its small gain does not transfer to real detector boxes or to LVIS, and training on real failures does not change that. Open: P2's evidence-only commits on `p2/lvis-production` are not merged. No more experiments.
 
 **Known assumptions to verify:**
 - ~~SAM 3 interactive point/box API works on A40.~~ **Verified 2026-10-25** (smoke test, 23/23 checks): see `docs/interfaces.md` section 3 for the measured facts (288x288 low-res logits, presence only on the text path, ~0.1 s encode, 5.8 ms per single-box decoder call and 1.9 ms per box when batched, 5 GB GPU memory; whole demo experiments take minutes of GPU time).
