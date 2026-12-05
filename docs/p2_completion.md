@@ -1,4 +1,4 @@
-# P2 completion handoff — updated 2026-12-02
+# P2 completion handoff — updated 2026-12-05
 
 For a teammate-facing overview of completed P2 work, code locations, artifact
 paths and consumption examples, start with [the P2 reference](p2_reference.md).
@@ -52,12 +52,13 @@ and confirmed training/validation image disjointness. Small manifests, the
 verification receipt and P3-generated summary tables are committed under
 `results/p2_real_dino_0/`, with a TRAIN-only entry in `results/runs_index.csv`.
 P3/P5 have now approved a separate reviewed mapping (360 seen / 843 unseen).
-The LVIS production follow-up is tracked in [p2_lvis_production.md](p2_lvis_production.md).
+LVIS preparation and all-record verification completed: 75,154 seen / 71,772 unseen objects.
+See [p2_lvis_production.md](p2_lvis_production.md) for counts by size and receipts.
 
 | P2 task | Code/review artifact | Production requirement |
 |---|---|---|
 | COCO/LVIS categories | Original proposal plus accepted `data/lvis_category_review_p3.json`: 360 seen / 843 unseen | P3/P5 approval complete; annotation binding passed |
-| Full COCO/LVIS records | Full COCO train and val complete; approved LVIS preparation submitted with novelty **by size bin** | [LVIS production status](p2_lvis_production.md) |
+| Full COCO/LVIS records | COCO train/val and 146,926 reviewed LVIS records complete, with verified novelty **by size bin** | [LVIS production status](p2_lvis_production.md) |
 | Real training failures | Full export, mining and handoff verification complete; 4,869 failures saved | Ready for P4/P5 consumption |
 | P4/P5 consumption | `RealFailurePrompts` uses existing `prompt_fn`/`extra_meta` hooks | P4 owns real/mixed/matched variants; P5 owns retraining |
 | LVIS image resolution | `data/images.py` handles `coco_url`, both image splits and existing COCO file names; shared image access verified | Ready for LVIS evaluation |

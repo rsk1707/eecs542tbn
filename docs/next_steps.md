@@ -78,7 +78,7 @@ every consumer. Small PRs into `main`, one reviewer who skims it.
 
 ### P2 – Shresth (data and detectors)
 
-**2026-12-02 production update:** see [`p2_completion.md`](p2_completion.md) for the
+**2026-12-05 production update:** see [`p2_completion.md`](p2_completion.md) for the
 complete category proposal, image resolver, training-only preparation, real
 failure miner and P4/P5 loading hook. P2's miner persists matched prompts using
 the existing P3 matcher, so no ResultRow change is needed for that handoff.
@@ -86,9 +86,10 @@ Great Lakes passwordless SSH, the CPU suite (182 passed / 6 skipped) and input
 audit passed. Full COCO train/val preparation and full-pool mining completed:
 4,869 failures are ready at `$PC_ROOT/runs/p2_real_dino_0/`, with all-object
 handoff verification and shared summaries. Task 3's mining and task 4's resolver
-are complete; task 2's COCO outputs are complete. P3/P5 agreement is now recorded
-for all 1,203 LVIS categories (360 seen / 843 unseen, 25% overlap rule). Binding
-passed; full preparation and independent audit status:
+are complete. P3/P5 agreement is recorded for all 1,203 LVIS categories
+(360 seen / 843 unseen, 25% overlap rule). Task 2 is also complete: 146,926 LVIS
+records (75,154 seen / 71,772 unseen) passed independent all-record verification.
+All four P2 data tasks are complete; final inventories and evidence:
 [`p2_lvis_production.md`](p2_lvis_production.md).
 
 1. Nov 21-23: complete the LVIS category review (`docs/p2_rq3.md`): 79 of 1,203 categories match by synset; the other 1,124 need a semantic

@@ -1,12 +1,12 @@
 # P2 reference: completed data and detector work
 
-Owner: Shresth Tiwary (P2). Updated: 2026-12-02.
+Owner: Shresth Tiwary (P2). Updated: 2026-12-05.
 
 P2 supplies the object records, leakage-safe image splits, detector exports and
 real training failures consumed by evaluation and corrector training. COCO
 preparation and the Grounding DINO failure handoff are complete and verified.
-P3/P5 have now approved the final LVIS category mapping; preparation and audit
-status are tracked in [the LVIS production handoff](p2_lvis_production.md).
+P3/P5 approved the final LVIS mapping; **146,926 LVIS records** have passed
+all-record verification. See [the LVIS production handoff](p2_lvis_production.md).
 
 This document covers merged P2 work ([PR #1](https://github.com/rsk1707/eecs542tbn/pull/1),
 [PR #8](https://github.com/rsk1707/eecs542tbn/pull/8)) and the completion work in
@@ -57,6 +57,7 @@ export PC_ROOT=/scratch/eecs542f26s001_class_root/eecs542f26s001_class/srikrish/
 |---|---|---|
 | Full COCO train | `data/p2_coco_train_full_s1/` | `objects_train.jsonl`, split and manifest; **577,832 objects**, 103,287 selected images (101,792 with retained objects); [manifest](../data/coco_train_full.manifest.json) |
 | Full COCO val | `data/p2_coco_val_full_s0/` | `objects_val.jsonl` and provenance; **28,391 objects**, 5,000 selected images; [manifest](../data/coco_val_full.manifest.json) |
+| Full reviewed LVIS val | `data/p2_lvis_val_full_s0/` | **146,926 objects** (75,154 seen / 71,772 unseen), 19,809 selected images; [manifest](../data/lvis_val_full.manifest.json), [all-record verification](../data/lvis_val_full.verification.json) |
 | Existing P4 candidate records used for mining | `runs/p4_samples_synth_0/records.jsonl` | **16,693 objects / 2,988 images**, checked against official train annotations; [input audit](../data/p2_inputs.manifest.json) |
 | Full detector export | `cache/detections/grounding_dino/p2_train_p4_s0.jsonl` and adjacent `.manifest.json` | **13,230 detections / 7,984 unique image/category queries**, box threshold 0.35, text threshold 0.25; [compact provenance](../data/p2_grounding_dino_train.provenance.json) |
 | Full real-failure handoff | `runs/p2_real_dino_0/` | **4,869 failures** from 10,958 matched objects among all 16,693 inputs; [completion manifest](../results/p2_real_dino_0/manifest.json), [verification receipt](../results/p2_real_dino_0/verification.json) |
@@ -153,9 +154,8 @@ is a separate [P3/P5-reviewed file](../data/lvis_category_review_p3.json):
 recorded. P3's 25% COCO-overlap rule moves 118 original candidates to seen and
 keeps `pipe` seen. Report that threshold with RQ3 results.
 
-P5's approval is in commit `e367576` (2026-12-02). Binding to the official
-annotation hashes completed; full preparation and independent verification
-use the accepted file. See [p2_lvis_production.md](p2_lvis_production.md) for
+P5's approval is in commit `e367576` (2026-12-02). Binding, preparation and independent verification completed using the
+accepted file. See [p2_lvis_production.md](p2_lvis_production.md) for
 jobs, artifact paths and final inventory status. RQ3 evaluation uses P3/P5's
 evaluation code and checkpoints; dataset preparation does not measure corrector
 performance or train real/mixed variants.

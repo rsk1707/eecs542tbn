@@ -1,4 +1,4 @@
-# P2 LVIS production handoff — 2026-12-02
+# P2 LVIS production handoff — verified 2026-12-05
 
 ## Approved category policy
 
@@ -13,7 +13,7 @@ The policy starts with P2's semantic proposal. A proposed-unseen category moves
 to seen when at least **25%** of its raw LVIS-val objects match a COCO object
 at **mask IoU >= 0.5**. This moves 118 categories to seen; `pipe` stays seen.
 These category counts include vocabulary entries absent from validation images.
-Filtered object counts are reported separately after preparation.
+Filtered object counts are reported below from the completed preparation manifest.
 
 For RQ3, unseen means unseen by the **corrector**. P5's actual v1 training
 samples cover all 80 COCO categories
@@ -56,8 +56,8 @@ runs in Slurm's standard CPU partition; no GPU hours are used.
 | 120039 | Audit dependent on initial preparation | Cancelled after dependency failure; did not run |
 | 121009 | Inspect the offending annotation | Completed; source polygon and zero decoded area confirmed |
 | 121069 | Audit all retained LVIS annotations | Completed; exactly one empty rasterized mask |
-| 121303 | LVIS-only preparation retry | Completion manifest and all three data/review/exclusion files observed on scratch |
-| 121373 | Independent per-record verification | Submitted after successful retry; final status awaits SSH reconnect |
+| 121303 | LVIS-only preparation retry | Completed, exit 0, 00:03:19 |
+| 121373 | Independent per-record verification | Completed, exit 0, 00:00:20; all checks passed |
 
 The bound review is `$PC_ROOT/data/p2_lvis_review_20261202.json`.
 The retry writes `$PC_ROOT/data/p2_lvis_val_full_s0/`:
@@ -116,9 +116,27 @@ training images exclude every LVIS/COCO validation image.
 Local suite after the fix: **190 passed, 6 skipped**, including **59 P2 tests**.
 The full suite emits the existing P5 scalar-conversion warning.
 
-The preparation completion manifest was observed on scratch. The SSH session
-then stalled during retrieval, and a fresh connection rejected the current key.
-Final inventory counts and job 121373's verification receipt have **not yet been
-retrieved or verified locally**. Reconnect and inspect the existing outputs;
-do not resubmit the completed preparation or audit blindly. Slurm jobs continue
-independently of the interactive connection.
+Production verification passed on 2026-12-02; its receipt and the final
+manifest were retrieved and hash-checked locally on 2026-12-05. Every saved GT
+mask reproduces official polygon rasterization. All input/output hashes,
+approvals, row inventories, the exclusion and training/validation image
+separation passed. Reused COCO record hashes also match their completed runs.
+
+## Final LVIS inventory
+
+The run selected **19,809 images**; **19,218** contain retained objects. After
+the standard crowd/tiny-box filters and one audited empty-raster exclusion,
+**146,926 LVIS records** are ready for evaluation:
+
+| Reviewed label | Small | Medium | Large | Total objects |
+|---|---:|---:|---:|---:|
+| Seen | 26,855 | 31,033 | 17,266 | 75,154 |
+| Unseen | 30,488 | 32,359 | 8,925 | 71,772 |
+| Total | 57,343 | 63,392 | 26,191 | 146,926 |
+
+These are filtered dataset inventories. The 360/843 figures describe the full
+reviewed category vocabulary. They are not corrector performance measurements.
+Compact evidence is committed as
+[the completion manifest](../data/lvis_val_full.manifest.json) and
+[the verification receipt](../data/lvis_val_full.verification.json). Large
+records remain at the shared scratch paths above.
