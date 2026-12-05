@@ -16,6 +16,14 @@ Within one run, compare methods like for like (same objects, same step-0 mask). 
 | LVIS inventory (146,926 objects: 75,154 seen / 71,772 unseen) | P2 manifest and verification job 121373 (all checks passed) | `p2_lvis_val_full_s0` (`$PC_ROOT/data/`) | counts are for the full LVIS-val set after the 1 empty-mask exclusion; RQ3 uses the first 5,000 images only |
 | Real failures mined for RQ2 (4,869: 1,164 small / 2,198 medium / 1,507 large) | `results/p2_real_dino_0/` | `p2_real_dino_0` | IoU 0.3-0.85 vs GT from Grounding DINO boxes on COCO train |
 
+Figures made for the poster (all regenerable, CPU unless noted):
+
+- `results/final/figures/rq3_lvis.png`: RQ3 bar chart, `python scripts/make_rq3_figure.py` from `harm_by_start_novelty.csv` of `rq3_lvis_gt_0` (fonts sized for the poster).
+- `results/demos/` (GPU, minutes): before/after examples, `scripts/p1_make_demos.py`. Objects are picked from `rq0_v1_fb_1` by rule (v1 fixes a
+  failing mask / abstains where an ideal click would help / makes a failing mask worse / damages a good mask) with a seeded draw among the top 25;
+  `cases.json` lists each object with recorded and replayed IoUs. These are illustrations, not evidence: say "examples chosen by the rules above"
+  next to them, and show the failure rows too.
+
 Honest one-line summary for the poster: failures are real and ideal clicks would fix many; a small learned corrector gives a
 small, safe gain on COCO (never harms good masks much), but the gain does not transfer to real detector boxes or LVIS and training
 on real failures does not change that.
