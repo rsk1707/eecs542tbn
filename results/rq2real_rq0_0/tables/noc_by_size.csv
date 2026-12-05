@@ -1,0 +1,10 @@
+prompt_origin,size_bin,noc@85,not_reached@85,noc@90,not_reached@90,n
+grounding_dino,large,0.5818,0.2336,0.9664,0.435,715
+grounding_dino,medium,0.8873,0.3906,1.3753,0.6411,914
+grounding_dino,small,1.3106,0.628,1.7543,0.843,293
+gt,large,0.503,0.1988,0.9042,0.3915,825
+gt,medium,0.8097,0.3443,1.3359,0.6179,1429
+gt,small,1.3221,0.6179,1.7306,0.836,683
+sam3_text,large,0.5581,0.2209,0.9716,0.4289,774
+sam3_text,medium,0.9009,0.3941,1.3971,0.6524,1312
+sam3_text,small,1.3808,0.6577,1.7635,0.8596,520

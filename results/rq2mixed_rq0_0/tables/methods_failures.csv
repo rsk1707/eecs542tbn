@@ -1,0 +1,10 @@
+prompt_origin,method,0,1,n
+grounding_dino,b3_unc_click,0.573,0.5794,428
+grounding_dino,corrector_v1,0.573,0.5764,428
+grounding_dino,oracle_clicks,0.573,0.6624,428
+gt,b3_unc_click,0.6056,0.6154,614
+gt,corrector_v1,0.6056,0.6123,614
+gt,oracle_clicks,0.6056,0.6916,614
+sam3_text,b3_unc_click,0.5824,0.5866,654
+sam3_text,corrector_v1,0.5824,0.5848,654
+sam3_text,oracle_clicks,0.5824,0.661,654
