@@ -101,3 +101,12 @@ def test_rq3_figure_from_table(tmp_path):
                                  harm_rate=0.05))
     rq3_figure(pd.DataFrame(rows), tmp_path / "rq3.png")
     assert (tmp_path / "rq3.png").stat().st_size > 10_000
+
+
+def test_rq0_poster_figures_from_committed_tables(tmp_path):
+    from pathlib import Path
+
+    from promptcorrect.viz.rq0_poster import make_all
+    tables = Path(__file__).resolve().parents[2] / "results" / "demo_rq0_1" / "tables"
+    paths = make_all(tables, tmp_path)
+    assert len(paths) == 4 and all(p.stat().st_size > 10_000 for p in paths)
