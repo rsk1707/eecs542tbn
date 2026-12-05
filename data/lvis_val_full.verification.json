@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "job_id": "121373",
+  "git_commit": "e1beff59f33b368336fa30fee13da276633a7074",
+  "source_manifest_sha256": "831ff7bdc82b67628a3ef206099bb1300b40e2f7d45354c55d3918edfcfd530f",
+  "verification_script_sha256": "ace75778d9979e50749f2e89be1657ece071ba1e9809fa87d3ad4ecdd40c11c8",
+  "all_source_and_artifact_hashes_verified": true,
+  "review_p3_and_p5_verified": true,
+  "all_record_inventories_verified": true,
+  "all_gt_rles_match_official_rasterization": true,
+  "training_validation_image_disjointness_verified": true,
+  "reused_coco_record_hashes_verified": true,
+  "category_vocabulary": {
+    "seen": 360,
+    "unseen": 843
+  },
+  "n_lvis_records_verified": 146926,
+  "n_empty_raster_exclusions_verified": 1
+}

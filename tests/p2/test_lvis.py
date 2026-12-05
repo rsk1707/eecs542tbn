@@ -33,6 +33,27 @@ def reviewed_fixture():
     return review
 
 
+def empty_raster_annotation():
+    # Subpixel-wide mast: a positive continuous area but no rasterized pixels.
+    return {"id": 151441, "image_id": 10, "category_id": 1, "area": 8.,
+            "bbox": [10.1, 10., .2, 40.],
+            "segmentation": [[10.1, 10., 10.3, 10., 10.3, 50., 10.1, 50.]]}
+
+
+def test_lvis_audits_empty_raster_without_dropping_valid_thin_objects():
+    data = lvis_fixture()
+    expected = list(build_lvis_records(data, {1: "seen", 2: "unseen"}))
+    data["annotations"].append(empty_raster_annotation())
+    exclusions = []
+    actual = list(build_lvis_records(data, {1: "seen", 2: "unseen"}, excluded_annotations=exclusions))
+    assert actual == expected
+    assert "lvis:3" in {r.obj_id for r in actual}  # The valid 8 x 40 object survives.
+    assert exclusions == [{"obj_id": "lvis:151441", "image_id": 10, "category_id": 1,
+                           "reason": "empty_rasterized_mask"}]
+    with pytest.raises(ValueError, match="Empty mask"):
+        list(build_coco_records(data))
+
+
 def test_draft_does_not_infer_unseen_from_unmatched_names():
     review = reviewed_fixture()
     coco = coco_fixture()

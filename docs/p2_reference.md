@@ -1,12 +1,12 @@
 # P2 reference: completed data and detector work
 
-Owner: Shresth Tiwary (P2). Updated: 2026-12-01.
+Owner: Shresth Tiwary (P2). Updated: 2026-12-05.
 
 P2 supplies the object records, leakage-safe image splits, detector exports and
 real training failures consumed by evaluation and corrector training. COCO
 preparation and the Grounding DINO failure handoff are complete and verified.
-LVIS preparation tooling is implemented; final LVIS labels and records still
-require P3/P5 agreement on the category mapping.
+P3/P5 approved the final LVIS mapping; **146,926 LVIS records** have passed
+all-record verification. See [the LVIS production handoff](p2_lvis_production.md).
 
 This document covers merged P2 work ([PR #1](https://github.com/rsk1707/eecs542tbn/pull/1),
 [PR #8](https://github.com/rsk1707/eecs542tbn/pull/8)) and the completion work in
@@ -18,9 +18,9 @@ This document covers merged P2 work ([PR #1](https://github.com/rsk1707/eecs542t
 | Consumer | Ready to use | Reference / next action |
 |---|---|---|
 | P1 — infrastructure | Existing shared data, checkpoints and venv were used successfully; completed P2 GPU jobs used 0.981389 allocated GPU-hours | [Job accounting](p2_completion.md#completed-job-accounting); no environment rebuild is needed |
-| P3 — evaluation/report | Full COCO val records, detector provenance, step-0 ResultRows for every mining input object, committed shared summary tables | Use the artifact table below; mining summaries describe a training pool. Review LVIS category decisions with P2/P5 |
+| P3 — evaluation/report | Full COCO val records, detector provenance, step-0 ResultRows for every mining input object, committed shared summary tables; approved LVIS labels | Use the artifact table below and [LVIS handoff](p2_lvis_production.md); mining summaries describe a training pool |
 | P4 — RQ2 variants | 4,869 failures with exact boxes, original masks, severity and detector provenance | Use `RealFailurePrompts` below for real/mixed/matched variants; match actual failure IDs and counts |
-| P5 — training | A callable compatible with existing `generate_samples(prompt_fn=..., extra_meta=...)` hooks | Preserve the held-out training-image split; use saved metadata to distinguish mining IoU from regenerated-state IoU. Review LVIS categories with P2/P3 |
+| P5 — training | A callable compatible with existing `generate_samples(prompt_fn=..., extra_meta=...)` hooks; approved LVIS labels | Preserve the held-out training-image split; use saved metadata to distinguish mining IoU from regenerated-state IoU. See [LVIS handoff](p2_lvis_production.md) for RQ3 inputs |
 
 ## Completed capabilities and code locations
 
@@ -28,7 +28,7 @@ This document covers merged P2 work ([PR #1](https://github.com/rsk1707/eecs542t
 |---|---|---|
 | COCO object records and geometry | Builds namespaced `coco:` records with original-image boxes, RLE masks, size bins, thinness and neighbors; reads/writes JSONL | [records.py](../src/promptcorrect/data/records.py), [geometry.py](../src/promptcorrect/data/geometry.py) |
 | Reproducible demo and training splits | Fixes demo IDs and excludes every LVIS-val image before selecting COCO training images | [splits.py](../src/promptcorrect/data/splits.py), [prepare_p2_demo.py](../scripts/prepare_p2_demo.py); committed [demo split](../data/splits_demo.json) |
-| Full-data preparation | Produces COCO train independently of category review; reviewed RQ3 preparation also writes COCO val/LVIS val and novelty-by-size inventories | [prepare_rq3.py](../src/promptcorrect/data/prepare_rq3.py), [prepare_p2_rq3.py](../scripts/prepare_p2_rq3.py): `prepare-train`, `draft-review`, `bind-review`, `prepare` |
+| Full-data preparation | Produces COCO train independently of category review; approved LVIS-only preparation reuses existing COCO data; combined RQ3 preparation and novelty-by-size inventories are also supported | [prepare_rq3.py](../src/promptcorrect/data/prepare_rq3.py), [prepare_p2_rq3.py](../scripts/prepare_p2_rq3.py): `prepare-train`, `prepare-lvis`, `draft-review`, `bind-review`, `prepare` |
 | Grounding DINO adapter/export | Runs the frozen independent detector, queries each retained image/category once and writes original-image boxes/scores plus a completion manifest | [grounding_dino.py](../src/promptcorrect/detectors/grounding_dino.py), [export.py](../src/promptcorrect/detectors/export.py), [export_p2_detections.py](../scripts/export_p2_detections.py) |
 | SAM 3 text export support | Exports through P1's Segmenter text interface, retaining masks and backend provenance | [sam3_text.py](../src/promptcorrect/detectors/sam3_text.py), [export_sam3_text.py](../scripts/export_sam3_text.py) |
 | Local COCO/LVIS image resolution | Resolves COCO `file_name` and LVIS `coco_url` across both COCO image folders; checks dimensions and confines paths to supplied roots | [images.py](../src/promptcorrect/data/images.py); Grounding DINO `--images` accepts one or multiple roots |
@@ -36,6 +36,7 @@ This document covers merged P2 work ([PR #1](https://github.com/rsk1707/eecs542t
 | Training prompt handoff | Verifies source-record/failure hashes and replays each saved interactive box through existing P5 hooks | [real_prompts.py](../src/promptcorrect/data/real_prompts.py): `RealFailurePrompts` |
 | LVIS category proposal and review binding | Provides all 1,203 semantic proposals, 50 explicit overrides, source hashes and validation that requires completed review before production labels | [category_review.py](../src/promptcorrect/data/category_review.py), [lvis.py](../src/promptcorrect/data/lvis.py), [propose_p2_categories.py](../scripts/propose_p2_categories.py) |
 | Official-data filter regression fix | Applies the existing tiny-box exclusion before validating retained geometry, allowing tiny zero-height official annotations to be filtered | [records.py](../src/promptcorrect/data/records.py), [regression tests](../tests/p2/test_records.py) |
+| LVIS zero-pixel GT audit | Excludes masks with no rasterized pixels, records every exclusion, and preserves valid thin objects; one official mast annotation is affected | [lvis.py](../src/promptcorrect/data/lvis.py), [production audit](p2_lvis_production.md#official-annotation-repair-and-retry) |
 
 ObjectRecord, Prompt, Segmenter and ResultRow remain the shared contracts in
 [interfaces.md](interfaces.md). P2 imports P3's matcher, IoU, Boundary IoU and
@@ -56,6 +57,7 @@ export PC_ROOT=/scratch/eecs542f26s001_class_root/eecs542f26s001_class/srikrish/
 |---|---|---|
 | Full COCO train | `data/p2_coco_train_full_s1/` | `objects_train.jsonl`, split and manifest; **577,832 objects**, 103,287 selected images (101,792 with retained objects); [manifest](../data/coco_train_full.manifest.json) |
 | Full COCO val | `data/p2_coco_val_full_s0/` | `objects_val.jsonl` and provenance; **28,391 objects**, 5,000 selected images; [manifest](../data/coco_val_full.manifest.json) |
+| Full reviewed LVIS val | `data/p2_lvis_val_full_s0/` | **146,926 objects** (75,154 seen / 71,772 unseen), 19,809 selected images; [manifest](../data/lvis_val_full.manifest.json), [all-record verification](../data/lvis_val_full.verification.json) |
 | Existing P4 candidate records used for mining | `runs/p4_samples_synth_0/records.jsonl` | **16,693 objects / 2,988 images**, checked against official train annotations; [input audit](../data/p2_inputs.manifest.json) |
 | Full detector export | `cache/detections/grounding_dino/p2_train_p4_s0.jsonl` and adjacent `.manifest.json` | **13,230 detections / 7,984 unique image/category queries**, box threshold 0.35, text threshold 0.25; [compact provenance](../data/p2_grounding_dino_train.provenance.json) |
 | Full real-failure handoff | `runs/p2_real_dino_0/` | **4,869 failures** from 10,958 matched objects among all 16,693 inputs; [completion manifest](../results/p2_real_dino_0/manifest.json), [verification receipt](../results/p2_real_dino_0/verification.json) |
@@ -142,17 +144,18 @@ and all-object verification provide separate end-to-end evidence. See the
 [verification receipt](../results/p2_real_dino_0/verification.json) and
 [job accounting](p2_completion.md#completed-job-accounting).
 
-## Remaining dependency: LVIS category agreement
+## LVIS category agreement and production preparation
 
 The [proposal](../data/lvis_category_proposal.json) contains **242 overlapping /
 961 unseen candidates**, with [50 semantic overrides](../data/lvis_category_overrides.json).
-All 1,203 rows remain unreviewed. Those counts describe proposed vocabulary;
-they are not accepted unseen labels or final LVIS object counts.
+All 1,203 rows in that original proposal remain unreviewed. The accepted mapping
+is a separate [P3/P5-reviewed file](../data/lvis_category_review_p3.json):
+**360 seen / 843 unseen**, with all rows reviewed and both agreement references
+recorded. P3's 25% COCO-overlap rule moves 118 original candidates to seen and
+keeps `pipe` seen. Report that threshold with RQ3 results.
 
-P2/P3/P5 must agree the semantic decisions, mark each reviewed row and record
-actual agreement references in `team_review.p3` and `team_review.p5`. Then P2
-can run `bind-review` followed by `prepare`, producing final LVIS records and
-`inventory.objects_lvis_val.jsonl.novelty_by_size`. Exact commands and review
-examples are in [p2_completion.md](p2_completion.md#category-decisions-to-review).
-RQ3 evaluation then uses P3/P5's evaluation code and checkpoints. No final LVIS
-labels, trained real/mixed variants or RQ3 evaluation results are claimed here.
+P5's approval is in commit `e367576` (2026-12-02). Binding, preparation and independent verification completed using the
+accepted file. See [p2_lvis_production.md](p2_lvis_production.md) for
+jobs, artifact paths and final inventory status. RQ3 evaluation uses P3/P5's
+evaluation code and checkpoints; dataset preparation does not measure corrector
+performance or train real/mixed variants.
