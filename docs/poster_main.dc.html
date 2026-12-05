@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Learning to Correct Prompts poster</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#ffffff;border-radius:23px;padding:33px 40px 40px;display:flex;flex-direction:column;gap:20px}
+.hd{margin:0 -40px;padding:17px 40px;background:#00274C;color:#FFCB05;font-size:42px;font-weight:800;letter-spacing:1px;text-align:center;border-radius:17px 17px 0 0;margin-top:-33px}
+.card p{margin:0;font-size:27px;line-height:1.42;color:#1b1f24}
+.card ul{margin:0;padding-left:37px;display:flex;flex-direction:column;gap:12px}
+.card li{font-size:27px;line-height:1.38;color:#1b1f24}
+.cap{font-size:22px;line-height:1.35;color:#4a525c}
+.card img{display:block;width:100%;height:auto}
+a{color:#00274C}a:hover{color:#1d5a99}
+</style>
+</helmet>
+<div style="width: 2880px; height: 3840px; box-sizing: border-box; background: #E9EDF2; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="background: #00274C; padding: 60px 80px 53px; display: flex; align-items: center; gap: 60px">
+<div style="flex: 0 0 auto; display: flex; flex-direction: column; gap: 7px; border-right: 3px solid #FFCB05; padding-right: 53px">
+<span style="font-size: 50px; font-weight: 800; color: #FFCB05; letter-spacing: 2px; line-height: 1">UNIVERSITY OF</span>
+<span style="font-size: 68px; font-weight: 800; color: #FFCB05; letter-spacing: 2px; line-height: 1">MICHIGAN</span>
+</div>
+<div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 23px">
+<h1 style="margin: 0; font-size: 100px; line-height: 1.05; font-weight: 800; color: #ffffff; letter-spacing: -1px; text-wrap: balance">Learning to Correct Prompts for Frozen Segmentation Foundation Models</h1>
+<p style="margin: 0; font-size: 47px; color: #FFCB05; font-weight: 600">Aman Soni, Divya Shekar, Sharvani Sinha,&nbsp;&nbsp;Shresth Tiwary,&nbsp;Srikrishnan Ravichandran</p>
+</div>
+</header>
+
+<main style="flex: 1 1 auto; display: grid; grid-template-columns: 783px minmax(0, 1fr) 817px; gap: 47px; padding: 53px 60px; min-height: 0">
+
+<div class="col" style="display: flex; flex-direction: column; gap: 40px; justify-content: space-between">
+<section class="card">
+<h2 class="hd">THE PROBLEM</h2>
+<p>Promptable segmenters such as <b>SAM 3</b> turn a box, clicks or text into a mask, but the mask is only as good as the prompt. In <b>detector → segmenter</b> pipelines nobody fixes a bad prompt.</p>
+<p>We train a small <b>corrector</b> that reads the frozen SAM 3 mask and proposes one corrective click. <b>SAM 3 is never fine-tuned.</b></p>
+<p style="padding-top: 6px; border-top: 2px dashed #00274C">Share of COCO objects whose first mask has IoU below 0.75:</p>
+<ul>
+<li><b>21%</b> with a perfect ground-truth box</li>
+<li><b>49%</b> with Grounding DINO boxes</li>
+<li><b>34%</b> with SAM 3 text prompts</li>
+</ul>
+</section>
+<section class="card">
+<h2 class="hd">RESEARCH QUESTIONS</h2>
+<ul style="list-style: none; padding-left: 0; gap: 17px">
+<li><b style="color: #00274C">RQ0</b> How often do prompts fail, and is there headroom to fix them?</li>
+<li><b style="color: #00274C">RQ1</b> Does a learned corrector beat no correction and simple rules?</li>
+<li><b style="color: #00274C">RQ2</b> Does training on synthetic box errors transfer to real detector failures?</li>
+<li><b style="color: #00274C">RQ3</b> Does it generalize to categories it never saw (COCO → LVIS)?</li>
+<li><b style="color: #00274C">RQ4</b> Does it leave good prompts alone (harm rate)?</li>
+</ul>
+</section>
+<section class="card">
+<h2 class="hd">EXPERIMENT SETUP</h2>
+<p><b style="color: #00274C">DATA</b><br>Train: 3,000 COCO images (LVIS-val images removed). Test: 2,937 COCO val objects. RQ3: 38,046 objects from the first 5,000 LVIS-val images.</p>
+<p><b style="color: #00274C">TRAINING DATA</b><br>39,015 samples: each object's clean box plus two synthetic boxes (shift, scale, truncate). RQ2 adds 4,869 real Grounding DINO failures mined from COCO train.</p>
+<p><b style="color: #00274C">COMPARED WITH</b><br>Random click, SAM multimask, box refit, uncertainty click. Upper bound: one ideal click from the ground truth.</p>
+<p><b style="color: #00274C">METRICS</b><br>IoU gain on <b>failing</b> masks (start IoU &lt; 0.75); <b>harm</b> = good masks whose IoU drops by more than 0.01.</p>
+</section>
+<section class="card">
+<h2 class="hd">WHY PROMPTS FAIL</h2>
+<img src="/_blob/8c287762cea42aca013b275eecb1ca0b" alt="Stacked bars of failing objects per prompt source, split into missed detections, IoU below 0.5, and 0.5 to 0.75">
+<p class="cap">For Grounding DINO, missed objects dominate; for SAM 3 text, most failures are detected objects with a bad mask.</p>
+</section>
+</div>
+
+<div class="col" style="display: flex; flex-direction: column; gap: 28px; min-width: 0; justify-content: space-between">
+<section class="card">
+<h2 class="hd">WHAT A CORRECTION LOOKS LIKE</h2>
+<img src="/_blob/ee4e13ff880a7d839f63e72c4935c399" alt="Two examples: the corrector's click fixes a failing ski mask; in the second the corrector abstains although an ideal click would fix the mask">
+<p class="cap">Green: ground truth. Dashed blue: box prompt. Orange: SAM 3 mask. Marker: click. Examples chosen by rule from the GT-box run (a clear success and a clear miss), not at random.</p>
+</section>
+<section class="card">
+<h2 class="hd">METHOD: CLOSED-LOOP PROMPT CORRECTION</h2>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 13px; padding: 13px 0 7px">
+<div style="flex: 1 1 0; background: #DCE6F2; border: 2px solid #00274C; border-radius: 17px; padding: 20px 10px; text-align: center; font-size: 25px; line-height: 1.3"><b>Image + prompt</b><br>detector box or text</div>
+<span style="font-size: 53px; color: #00274C; font-weight: 800" aria-hidden="true">›</span>
+<div style="flex: 1 1 0; background: #00274C; color: #ffffff; border-radius: 17px; padding: 20px 10px; text-align: center; font-size: 25px; line-height: 1.3"><b>SAM 3</b><br>frozen</div>
+<span style="font-size: 53px; color: #00274C; font-weight: 800" aria-hidden="true">›</span>
+<div style="flex: 1 1 0; background: #DCE6F2; border: 2px solid #00274C; border-radius: 17px; padding: 20px 10px; text-align: center; font-size: 25px; line-height: 1.3"><b>Mask + logits</b><br>current guess</div>
+<span style="font-size: 53px; color: #00274C; font-weight: 800" aria-hidden="true">›</span>
+<div style="flex: 1.2 1 0; background: #FFCB05; color: #00274C; border-radius: 17px; padding: 20px 10px; text-align: center; font-size: 25px; line-height: 1.3"><b>Corrector v1</b><br>error map + quality head</div>
+<span style="font-size: 53px; color: #00274C; font-weight: 800" aria-hidden="true">›</span>
+<div style="flex: 1 1 0; background: #DCE6F2; border: 2px solid #00274C; border-radius: 17px; padding: 20px 10px; text-align: center; font-size: 25px; line-height: 1.3"><b>Click or abstain</b><br>+ / − point</div>
+</div>
+<p style="text-align: center; font-size: 24px; color: #4a525c; border-top: 2px dashed #00274C; padding-top: 13px">The click and the previous logits go back to SAM 3 for a refined mask. If the corrector abstains, the mask is kept.</p>
+<ul>
+<li><b>Error-map U-Net:</b> predicts false-positive and false-negative pixels in an object crop (RGB, SAM 3 logits, box). The click goes at the strongest error.</li>
+<li><b>Quality head:</b> predicts the current mask's IoU (failure AUROC 0.94); clicks only if it is below 0.67. Thresholds are set on held-out training images under a 5% harm limit.</li>
+</ul>
+</section>
+<section class="card">
+<h2 class="hd">RQ0: HOW SENSITIVE IS SAM 3 TO THE BOX?</h2>
+<img src="/_blob/a71f4762b0f88e57f8f0121889daa762" alt="Mean mask IoU against shift, scale and truncation level; all three fall steeply from 0.81 with a clean box">
+<p class="cap">1,390 COCO val objects, 25,020 boxes, no correction. A 30% shift drops mean IoU from 0.81 to 0.42. At equal box overlap truncation hurts more than shifting: what matters is whether the box cuts off part of the object.</p>
+</section>
+<section class="card">
+<h2 class="hd">RQ1 + RQ4: GAIN ON FAILING MASKS VS HARM ON GOOD ONES</h2>
+<img src="/_blob/504d7e321ef1db9e4f96fb7c9d00c1ad" alt="Scatter of mean IoU gain on failing masks against harm on good masks, for each method and prompt source">
+<p class="cap">One step from the same initial mask; upper left is best. v1 (blue diamonds) harms under 5% of good masks on every source; random, multimask and uncertainty rules harm 12&ndash;39%. On real prompts its gain is far below an ideal click (stars).</p>
+</section>
+</div>
+
+<div class="col" style="display: flex; flex-direction: column; gap: 40px; justify-content: space-between">
+<section class="card">
+<h2 class="hd">KEY RESULTS</h2>
+<div style="display: flex; flex-direction: column; gap: 23px">
+<div style="border-left: 8px solid #00274C; padding-left: 23px; display: flex; flex-direction: column; gap: 7px">
+<span style="font-size: 29px; font-weight: 800; color: #00274C">RQ0 · Prompts fail often; headroom is real</span>
+<p>One ideal click adds <b>+0.08 to +0.09</b> IoU on failing masks.</p>
+</div>
+<div style="border-left: 8px solid #00274C; padding-left: 23px; display: flex; flex-direction: column; gap: 7px">
+<span style="font-size: 29px; font-weight: 800; color: #00274C">RQ1 · Beats the rules, only slightly</span>
+<p>No rule helps failing masks. v1 gains <b>+0.017 / +0.011 / +0.006</b> (GT / DINO / text), and nothing without logit feedback.</p>
+</div>
+<div style="border-left: 8px solid #00274C; padding-left: 23px; display: flex; flex-direction: column; gap: 7px">
+<span style="font-size: 29px; font-weight: 800; color: #00274C">RQ2 · Weak synthetic-to-real transfer</span>
+<p>Training on 4,869 mined real failures does <b>not</b> beat synthetic-only v1 beyond noise; the &ldquo;matched&rdquo; and &ldquo;mixed&rdquo; variants are slightly worse.</p>
+</div>
+<div style="border-left: 8px solid #00274C; padding-left: 23px; display: flex; flex-direction: column; gap: 7px">
+<span style="font-size: 29px; font-weight: 800; color: #00274C">RQ3 · No gain on LVIS, seen or unseen</span>
+<p>On failing masks v1 gets <b>&minus;0.011 (seen)</b> and <b>&minus;0.017 (unseen)</b>. Seen categories fail too: mostly a shift in the data (many small objects), not category novelty.</p>
+</div>
+<div style="border-left: 8px solid #FFCB05; padding-left: 23px; display: flex; flex-direction: column; gap: 7px">
+<span style="font-size: 29px; font-weight: 800; color: #00274C">RQ4 · On COCO it leaves good masks alone</span>
+<p>v1 harms <b>0.8&ndash;2.6%</b> of good masks on COCO (rules 3&ndash;22%, v0 16&ndash;19%) because it learns to abstain; on LVIS 4.5&ndash;5.5%.</p>
+</div>
+</div>
+</section>
+<section class="card">
+<h2 class="hd">RQ2: SYNTHETIC VS REAL PROMPTS</h2>
+<img src="/_blob/691588830fc30e96f6f4dddba61605e5" alt="Bar chart: corrector v1 gains 0.089 on synthetic perturbed boxes but only 0.006 to 0.017 on real prompts; ideal click gains 0.079 to 0.162">
+<p class="cap">On training-like perturbed boxes v1 more than doubles the best rule (+0.089 vs +0.040); on real prompts it recovers only 8&ndash;20% of an ideal click's gain.</p>
+</section>
+<section class="card">
+<h2 class="hd">RQ3: SEEN VS UNSEEN CATEGORIES</h2>
+<img src="/_blob/ad81e5c50d84ee81119fd9b6db63d918" alt="On LVIS, corrector v1 lowers IoU on failing masks for both seen and unseen categories while the ideal click raises it; harm on good masks is 4.5 and 5.5 percent">
+<p class="cap">LVIS val, GT boxes, first 5,000 images. &ldquo;Unseen&rdquo; = unseen by the corrector (a category is &ldquo;seen&rdquo; if at least 25% of its objects match a COCO object).</p>
+</section>
+<section class="card">
+<h2 class="hd">TAKEAWAYS &amp; LIMITS</h2>
+<ul>
+<li><b>Abstention is learnable:</b> on COCO, harm on good masks falls from 16&ndash;49% (always-click v0) to 1&ndash;5% (v1).</li>
+<li><b>Where to click is the hard part:</b> on real prompts v1 is far from an ideal click.</li>
+<li><b>Limits:</b> one seed, one step, LVIS with GT boxes only; no feedback-only control, so the click and the logit feedback are not separated.</li>
+<li><b>Next:</b> multi-step rollouts, a box-adjustment head, LVIS-like training data.</li>
+</ul>
+</section>
+</div>
+
+</main>
+
+<footer style="background: #00274C; padding: 27px 80px; display: flex; justify-content: center">
+<span style="font-size: 37px; color: #FFCB05; font-weight: 600">EECS 542 · Advanced Topics in Computer Vision · University of Michigan</span>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2880,"height":3840}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

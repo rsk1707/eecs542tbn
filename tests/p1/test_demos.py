@@ -127,3 +127,16 @@ def test_poster_column_figures(tmp_path):
     pc.transfer(h, mfr.RULES, mfr.SOURCE, tmp_path / "b.png")
     pc.failure_bars(root / "results" / "demo_rq0_1" / "tables", tmp_path / "c.png", LABEL)
     assert all((tmp_path / n).stat().st_size > 10_000 for n in ("a.png", "b.png", "c.png"))
+
+
+def test_poster_demo_strip_and_column_charts(tmp_path):
+    from pathlib import Path
+
+    import pandas as pd
+
+    from promptcorrect.viz import poster_column as pc
+    from promptcorrect.viz.poster_demo import compose
+    root = Path(__file__).resolve().parents[2]
+    compose(root / "results" / "demos", [("v1_helps", 1), ("v1_abstains", 1)], tmp_path / "strip.png")
+    pc.rq3(pd.read_csv(root / "results" / "rq3_lvis_gt_0" / "tables" / "harm_by_start_novelty.csv"), tmp_path / "rq3.png")
+    assert (tmp_path / "strip.png").stat().st_size > 50_000 and (tmp_path / "rq3.png").stat().st_size > 10_000

@@ -27,6 +27,10 @@ def main() -> None:
     h = mfr.load(args.results, "harm_by_start")
     pc.gain_vs_harm(h, mfr.ROWS, list(mfr.RUNS), args.out / "gain_vs_harm.png")
     pc.transfer(h, mfr.RULES, mfr.SOURCE, args.out / "transfer.png")
+    pc.transfer(h, mfr.RULES, mfr.SOURCE, args.out / "transfer_side.png", width=pc.SIDE_W, height=4.0, short=True)
+    import pandas as pd
+
+    pc.rq3(pd.read_csv(args.results / "rq3_lvis_gt_0" / "tables" / "harm_by_start_novelty.csv"), args.out / "rq3_side.png")
     pc.failure_bars(args.results / "demo_rq0_1" / "tables", args.out / "failure_bars.png", LABEL)
     for p in sorted(args.out.glob("*.png")):
         print("wrote", p)

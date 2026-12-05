@@ -36,3 +36,8 @@ on real failures does not change that.
 
 GPU use for the final stretch (allocated hours, approximate): P2 about 1.0, RQ2 variants about 2.9 (jobs 141456-8) plus smoke
 runs, RQ3 about 1.5 (P3), v1 / RQ0 reruns 16-18 min each. The earlier training and RQ0 runs are in their `CLAUDE.md` entries.
+
+Poster layout (2026-12-05): the poster is the shared Claude artifact (`project/Main.dc.html`); a copy of its source is `docs/poster_main.dc.html`
+(images there are `/_blob/` ids in the artifact's asset store). The figures on it are drawn at the width of their column, so the text is
+the printed size: `scripts/make_poster_column_figures.py` (gain_vs_harm, transfer_side, rq3_side, failure_bars) and
+`scripts/make_poster_demo_strip.py` (demo_strip, cut from `results/demos/`), all into `results/final/figures/poster/`.
