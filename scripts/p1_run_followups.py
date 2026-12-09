@@ -9,7 +9,8 @@ resubmitted with the same command and continues):
   2 zoom_train     corrector v1 recipe on those samples                      -> zoom1_train_0
   3 zoom_calib     calibration with the zoom segmenter                       -> zoom1_calib_0
   4 by_size        per-size click thresholds for zoom1 and for plain v1 (CPU, from the calibration rows)
-  5 zoom_eval      COCO val eval (clean + perturbed boxes), zoom backend, v1 and size-aware v2 -> zoom1_eval_0
+  5 zoom_eval      COCO val eval (clean + perturbed boxes), zoom backend, v1 and size-aware v2 -> zoom1_eval_size_0
+               (a new id: the plain-thresholds-only run zoom1_eval_0 from `p5_run_v1.py --backend zoom` stays as it is)
   6 plain_size_eval  same eval, plain SAM 3, plain v1 weights with size-aware thresholds       -> size1_eval_plain_0
   7 real_plain     real detector boxes / SAM 3 text, plain SAM 3, v1 and v2   -> size1_real_0_plain
   8 real_zoom      same, zoom SAM 3 with the zoom-trained corrector (v1 and v2) -> zoom1_real_0_zoom
@@ -40,7 +41,7 @@ def main() -> None:
     run = lambda r, *p: rooted_path(P, "runs_root", r).joinpath(*p)  # noqa: E731
     lim = ["--max-images", str(args.max_images)] if args.max_images else []
     ep = ["--epochs", "2"] if args.max_images else []
-    zs, zt, zc, ze = rid("p1_samples_zoom"), rid("zoom1_train"), rid("zoom1_calib"), rid("zoom1_eval")
+    zs, zt, zc, ze = rid("p1_samples_zoom"), rid("zoom1_train"), rid("zoom1_calib"), rid("zoom1_eval_size")
     se, rp, rz = rid("size1_eval_plain"), rid("size1_real"), rid("zoom1_real")
     py = ["scripts/%s.py"]
     P1 = "p5v1_calib_0"  # frozen plain v1 calibration (read only)
