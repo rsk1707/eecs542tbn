@@ -22,7 +22,7 @@ import pandas as pd
 from promptcorrect.eval.aggregate import ATTRS, TRACE
 from promptcorrect.viz.size_analysis import SIZES, SPLIT, Boot, _diff, _put, corrector_by_size, difficulty, trace_table
 
-METHODS = ("b0_none", "oracle_clicks", "b3_unc_click", "corrector_v1")
+METHODS = ("b0_none", "oracle_clicks", "b3_unc_click", "corrector_v1", "corrector_v2")
 
 
 def _final(df: pd.DataFrame, methods) -> pd.DataFrame:

@@ -58,6 +58,8 @@ def main() -> None:
     ap.add_argument("--max-images", type=int)
     ap.add_argument("--boundary-all", action="store_true")
     ap.add_argument("--no-index", action="store_true", help="do not add a row to results/runs_index.csv")
+    ap.add_argument("--size-calib", help="by-size calibration run (scripts/p1_calibrate_by_size.py, e.g. <calib-run>_by_size): "
+                                         "adds corrector_v2 = v1 weights + size-aware thresholds")
     ap.add_argument("--backend", default="sam3", choices=("sam3", "zoom"),
                     help="zoom = SAM 3 with zoom-in re-prompting for every method (segmenters/zoom.py)")
     ap.add_argument("--seed", type=int, default=0)
@@ -82,6 +84,12 @@ def main() -> None:
     q_thr = args.quality_threshold if args.quality_threshold is not None else q_thr
     policies = {args.method: CorrectorPolicy(model, device, sm["crop_size"], sm["context"], err_thr, q_thr,
                                              args.feedback)}
+    size_info = None
+    if args.size_calib:
+        from promptcorrect.corrector.size_aware import add_size_policy
+
+        size_info = add_size_policy(policies, args.method, rooted_path(args.paths, "runs_root", args.size_calib)
+                                    / "calibration_by_size.json", args.feedback)
     v0_info = None
     if args.v0_train_run:
         v0_dir = rooted_path(args.paths, "runs_root", args.v0_train_run)
@@ -125,7 +133,7 @@ def main() -> None:
         "thresholds_from": "calibration (held-out training images)" if args.calib_run and args.err_threshold is None
         and args.quality_threshold is None else "command line",
         "feedback": args.feedback, "oracle_feedback": args.feedback, "baselines_feedback": False,
-        "v0": v0_info, "steps": args.steps, "n_perturbed": args.n_perturbed, "include_clean": not args.no_clean,
+        "v0": v0_info, "size_aware": size_info, "steps": args.steps, "n_perturbed": args.n_perturbed, "include_clean": not args.no_clean,
         "max_images": args.max_images, "seconds": round(seconds, 1), "n_rows": len(df),
         "n_objects": int(df.obj_id.nunique()), "n_images": int(df.image_id.nunique()), "git_commit": commit,
         "inputs": {"records_sha256": file_sha256(records_file), "records_source": records_source},

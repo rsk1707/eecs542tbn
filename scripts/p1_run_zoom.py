@@ -47,6 +47,8 @@ def main() -> None:
     ap.add_argument("--no-prev-mask", action="store_true")
     ap.add_argument("--corrector-train-run")
     ap.add_argument("--calib-run")
+    ap.add_argument("--size-calib", help="by-size calibration run (<calib-run>_by_size): adds corrector_v2 (v1 weights, "
+                                         "per-size thresholds); needs --corrector-train-run")
     ap.add_argument("--context", type=float, default=0.5)
     ap.add_argument("--min-side", type=int, default=128)
     ap.add_argument("--min-zoom", type=float, default=1.25)
@@ -55,6 +57,8 @@ def main() -> None:
     args = ap.parse_args()
     if args.corrector_train_run and not args.calib_run:
         ap.error("--corrector-train-run needs --calib-run")
+    if args.size_calib and not args.corrector_train_run:
+        ap.error("--size-calib needs --corrector-train-run")
     ids = {m: f"{args.run_id}_{m}" for m in args.modes}
     for rid in ids.values():  # fail before the GPU work
         if (rooted_path(args.paths, "runs_root", rid) / RESULTS_FILE).exists():
@@ -76,6 +80,12 @@ def main() -> None:
     images = [rooted_path(args.paths, "data_root", d) for d in args.images]
     ns = SimpleNamespace(corrector_train_run=args.corrector_train_run, calib_run=args.calib_run, v0_train_run=None)
     policies, corrector_info = load_policies(args.paths, ns, feedback=not args.no_prev_mask)
+    if args.size_calib:
+        from promptcorrect.corrector.size_aware import add_size_policy
+
+        corrector_info["corrector_v2"] = add_size_policy(
+            policies, "corrector_v1", rooted_path(args.paths, "runs_root", args.size_calib) / "calibration_by_size.json",
+            feedback=not args.no_prev_mask)
     inner = Sam3Segmenter(image_dirs=images, track_presence=False)
 
     for mode in args.modes:
