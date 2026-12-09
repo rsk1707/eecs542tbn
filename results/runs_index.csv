@@ -14,3 +14,4 @@ rq3_lvis_gt_0,P3,2026-12-04,a3ce1151640605f3bdf0ba95aa249ebf18f6cbf6,results/rq3
 rq2real_rq0_0,P1 (Srikrishnan),2026-12-05,1b707a6812ef1ada50964981a00be8b7cf221571+dirty,/home/srikrish/pc_runs/rq2real_rq0_0,"RQ2 real, v1 +fb, 1 step",0.5294,0.4913,0.8173,0.2091,0.7107,0.3354,0.7143,0.3286,,,,
 rq2matched_rq0_0,P1 (Srikrishnan),2026-12-05,1b707a6812ef1ada50964981a00be8b7cf221571+dirty,/home/srikrish/pc_runs/rq2matched_rq0_0,"RQ2 matched, v1 +fb, 1 step",0.5294,0.4913,0.8173,0.2091,0.7107,0.3354,0.7143,0.3286,,,,
 rq2mixed_rq0_0,P1 (Srikrishnan),2026-12-05,1b707a6812ef1ada50964981a00be8b7cf221571+dirty,/home/srikrish/pc_runs/rq2mixed_rq0_0,"RQ2 mixed, v1 +fb, 1 step",0.5294,0.4913,0.8173,0.2091,0.7107,0.3354,0.7143,0.3286,,,,
+lvis1_eval_0,P5,2026-12-09,452899ed34294b8b744d9b40eb049ab55c43d257+dirty,/home/srikrish/pc_runs/lvis1_eval_0,"corrector_v1 eval, feedback=True, thr=(0.7, 0.69), train=lvis1_train_0",,,,,,,,,-0.0131,3.3104,,
