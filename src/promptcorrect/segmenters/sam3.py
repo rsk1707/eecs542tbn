@@ -82,12 +82,23 @@ class Sam3Segmenter(Segmenter):
     # -- image ---------------------------------------------------------------------------------
     def set_image(self, image_id: int) -> None:
         """Load COCO image `image_id` from `image_dirs` and run the image encoder (no cache yet)."""
+        self.set_image_array(self.load_image(image_id))
+
+    def load_image(self, image_id: int) -> Image.Image:
+        """The RGB image file of `image_id` (no encoding)."""
         name = f"{image_id:012d}.jpg"
         for d in self.image_dirs:
             if (d / name).exists():
-                self.set_image_array(Image.open(d / name).convert("RGB"))
-                return
+                return Image.open(d / name).convert("RGB")
         raise FileNotFoundError(f"{name} not found in {[str(d) for d in self.image_dirs]}")
+
+    def get_state(self) -> tuple[dict | None, tuple[int, int]]:
+        """The encoded image (opaque) and its (H, W); `set_state` restores it without re-encoding.
+        Used by `ZoomSegmenter` to keep several encoded crops of one image."""
+        return self._state, self._hw
+
+    def set_state(self, state: tuple[dict | None, tuple[int, int]]) -> None:
+        self._state, self._hw = state
 
     def set_image_array(self, image: Image.Image | np.ndarray) -> None:
         """Encode an in-memory RGB image (PIL or [H, W, 3] uint8)."""
