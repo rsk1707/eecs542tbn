@@ -24,7 +24,7 @@ def main() -> None:
     args = ap.parse_args()
     tables = run_compare(pd.read_parquet(args.plain), pd.read_parquet(args.zoom), args.out, args.label)
     p = tables["paired_final_iou"]
-    cols = ["source", "method", "n", "iou_plain", "iou_zoom", "iou_diff", "iou_diff_lo", "iou_diff_hi"]
+    cols = ["source", "method", "size", "n", "iou_plain", "iou_zoom", "iou_diff", "iou_diff_lo", "iou_diff_hi"]
     print(p[(p["size"] != "all") & (p["shape"] == "all")][cols].round(4).to_string(index=False))
 
 
