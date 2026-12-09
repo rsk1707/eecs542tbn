@@ -29,6 +29,8 @@ def main() -> None:
     ap.add_argument("--suffix", default="0")
     ap.add_argument("--prefix", default="p5v1")
     ap.add_argument("--samples", default="p4_samples_synth_0", help="samples run id (P4's synthetic variant)")
+    ap.add_argument("--backend", default="sam3", choices=("sam3", "zoom"),
+                    help="segmenter backend for calibration and evaluation (training samples carry their own)")
     ap.add_argument("--train-args", default="")
     ap.add_argument("--calib-args", default="")
     ap.add_argument("--eval-args", default="")
@@ -41,9 +43,9 @@ def main() -> None:
         ("train", "manifest.json", ["scripts/p5_train_corrector.py", "--run-id", ids["train"], "--samples", args.samples,
                               "--quality-head", "true"], args.train_args),
         ("calib", "calibration.json", ["scripts/p5_calibrate_v1.py", "--run-id", ids["calib"],
-                                       "--train-run", ids["train"]], args.calib_args),
+                                       "--train-run", ids["train"], "--backend", args.backend], args.calib_args),
         ("eval", "results.parquet", ["scripts/p5_eval_v1.py", "--run-id", ids["eval"], "--train-run", ids["train"],
-                                     "--calib-run", ids["calib"]], args.eval_args),
+                                     "--calib-run", ids["calib"], "--backend", args.backend], args.eval_args),
     ]
     for name, done_file, cmd, extra in steps:
         if rooted_path(args.paths, "runs_root", ids[name]).joinpath(done_file).exists():

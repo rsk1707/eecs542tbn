@@ -196,3 +196,14 @@ class ZoomSegmenter(Segmenter):
     def detect_text(self, phrase: str, *args, **kwargs) -> list[TextDetection]:
         self._use(None)
         return self.inner.detect_text(phrase, *args, **kwargs)
+
+
+def build_sam3_backend(backend: str, image_dirs, **zoom_kwargs):
+    """`sam3` -> plain `Sam3Segmenter`; `zoom` -> the same model wrapped in `ZoomSegmenter` (default zoom settings
+    of `scripts/p1_run_zoom.py`). Used by the sample / calibration / evaluation scripts' `--backend` flag."""
+    if backend not in ("sam3", "zoom"):
+        raise ValueError(f"backend must be 'sam3' or 'zoom', got {backend!r}")
+    from promptcorrect.segmenters.sam3 import Sam3Segmenter
+
+    inner = Sam3Segmenter(image_dirs=list(image_dirs), track_presence=False)
+    return inner if backend == "sam3" else ZoomSegmenter(inner, **zoom_kwargs)

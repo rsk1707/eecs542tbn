@@ -46,6 +46,7 @@ def main() -> None:
     ap.add_argument("--context", type=float, default=0.5)
     ap.add_argument("--max-objects-per-image", type=int, default=8)
     ap.add_argument("--max-images", type=int, help="process only the first N chosen images (quick test)")
+    ap.add_argument("--backend", default="sam3", choices=("sam3", "zoom"))
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
@@ -79,23 +80,23 @@ def main() -> None:
     if args.records_only:
         return
 
-    from promptcorrect.segmenters.sam3 import Sam3Segmenter
+    from promptcorrect.segmenters.zoom import build_sam3_backend
 
     prompt_fn = make_prompt_fn("synthetic", seed=args.seed, n_perturbed=args.n_perturbed, include_clean=True,
                                types=tuple(args.types))
     images = rooted_path(args.paths, "data_root", args.images)
-    segmenter = Sam3Segmenter(image_dirs=[images], track_presence=False)
+    segmenter = build_sam3_backend(args.backend, [images])
     stats = generate_samples(
         segmenter, records, load_coco_image([images]), out_dir, crop_size=args.crop_size, context=args.context,
         max_objects_per_image=args.max_objects_per_image, seed=args.seed, max_images=args.max_images,
         prompt_fn=prompt_fn, extra_meta=SeverityMeta())
 
     commit = resolve_git_commit()
-    save_run_config(RunConfig(run_id=args.run_id, git_commit=commit, seed=args.seed, backend="sam3",
+    save_run_config(RunConfig(run_id=args.run_id, git_commit=commit, seed=args.seed, backend=args.backend,
                               train_data="synthetic", perturbations=list(args.types), max_steps=0,
                               splits_file="none (see manifest)"), out_dir)
     manifest = {**stats, "n_objects": len(records), "split": {k: v for k, v in info.items() if k != "image_ids"},
-                "image_ids": info["image_ids"], "git_commit": commit, "train_data": "synthetic",
+                "image_ids": info["image_ids"], "git_commit": commit, "segmenter_backend": args.backend, "train_data": "synthetic",
                 "pool": "LVIS-train, seen categories only", "prompts_per_object": {
                     "clean": True, "n_perturbed": args.n_perturbed, "types": args.types,
                     "level_ranges": {t: TRAIN_RANGES[t] for t in args.types},

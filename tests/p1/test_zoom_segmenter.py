@@ -170,3 +170,10 @@ def test_ideal_click_simulator_runs_through_the_wrapper_with_logit_feedback():
     assert len(tr.ious) == 3 and all(0 <= v <= 1 for v in tr.ious)
     assert z.n_encodes == 1  # box, click 1 and click 2 all fit the same window
     assert all(tuple(c.mask_logits.shape) == (LOW, LOW) for c in z.inner.calls[1:])
+
+
+def test_build_backend_rejects_unknown_name():
+    from promptcorrect.segmenters.zoom import build_sam3_backend
+
+    with pytest.raises(ValueError):
+        build_sam3_backend("sam21", [])

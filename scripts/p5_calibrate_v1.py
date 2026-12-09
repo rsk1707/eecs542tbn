@@ -37,6 +37,8 @@ def main() -> None:
     ap.add_argument("--max-harm", type=float, default=0.05, help="max harm rate on held-out good masks (fraction)")
     ap.add_argument("--good-iou", type=float, default=0.75)
     ap.add_argument("--max-images", type=int, help="first N held-out images only (quick test)")
+    ap.add_argument("--backend", default="sam3", choices=("sam3", "zoom"),
+                    help="segmenter for the calibration clicks; should match the training samples' backend")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
@@ -58,10 +60,13 @@ def main() -> None:
     records = {r.obj_id: r for r in read_records(sample_dir / "records.jsonl")}
     print(f"[calib] {len(held)} held-out samples in {len({m['image_id'] for m in held})} training images", flush=True)
 
-    from promptcorrect.segmenters.sam3 import Sam3Segmenter
+    from promptcorrect.segmenters.zoom import build_sam3_backend
 
+    if samples_manifest.get("segmenter_backend", "sam3") != args.backend:
+        print(f"[calib] WARNING: samples were made with {samples_manifest.get('segmenter_backend', 'sam3')!r} but --backend is "
+              f"{args.backend!r}", flush=True)
     images = rooted_path(args.paths, "data_root", args.images)
-    segmenter = Sam3Segmenter(image_dirs=[images], track_presence=False)
+    segmenter = build_sam3_backend(args.backend, [images])
     policy = CorrectorPolicy(model, device, samples_manifest["crop_size"], samples_manifest["context"])
     df = run_calibration(segmenter, policy, held, records, load_coco_image([images]),
                          err_thresholds=tuple(args.err_thresholds), max_images=args.max_images)
@@ -78,7 +83,7 @@ def main() -> None:
                                              ("err_threshold", "delta_all", "delta_fail", "harm_good_pct", "clicked_pct")}
     (out_dir / "calibration.json").write_text(json.dumps(result, indent=2) + "\n")
     manifest = {"train_run": args.train_run, "ckpt": args.ckpt, "ckpt_epoch": ckpt.get("epoch"),
-                "samples_run": train_manifest["samples"], "n_samples": len(df) // max(1, 2 * len(args.err_thresholds)),
+                "samples_run": train_manifest["samples"], "segmenter_backend": args.backend, "n_samples": len(df) // max(1, 2 * len(args.err_thresholds)),
                 "n_images": int(df.image_id.nunique()) if len(df) else 0, "max_images": args.max_images,
                 "err_thresholds": args.err_thresholds, "max_harm": args.max_harm, "good_iou": args.good_iou,
                 "git_commit": resolve_git_commit(),

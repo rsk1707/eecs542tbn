@@ -58,6 +58,8 @@ def main() -> None:
     ap.add_argument("--max-images", type=int)
     ap.add_argument("--boundary-all", action="store_true")
     ap.add_argument("--no-index", action="store_true", help="do not add a row to results/runs_index.csv")
+    ap.add_argument("--backend", default="sam3", choices=("sam3", "zoom"),
+                    help="zoom = SAM 3 with zoom-in re-prompting for every method (segmenters/zoom.py)")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
@@ -95,9 +97,9 @@ def main() -> None:
                                                               out_dir)
     images = rooted_path(args.paths, "data_root", args.images)
 
-    from promptcorrect.segmenters.sam3 import Sam3Segmenter
+    from promptcorrect.segmenters.zoom import build_sam3_backend
 
-    segmenter = Sam3Segmenter(image_dirs=[images], track_presence=False)
+    segmenter = build_sam3_backend(args.backend, [images])
     t0 = time.time()
     rows = run_eval_v1(segmenter, records, load_coco_image([images]), run_id=args.run_id, policies=policies,
                        baselines=() if args.no_baselines else BASELINES, oracle=not args.no_oracle,
@@ -109,7 +111,7 @@ def main() -> None:
     df = read_results(out_dir)
 
     commit = resolve_git_commit()
-    save_run_config(RunConfig(run_id=args.run_id, git_commit=commit, seed=args.seed, backend="sam3",
+    save_run_config(RunConfig(run_id=args.run_id, git_commit=commit, seed=args.seed, backend=args.backend,
                               train_data="synthetic", perturbations=["shift", "scale", "truncate"],
                               max_steps=args.steps, splits_file=args.split), out_dir)
     table = summary_table(df)
@@ -118,7 +120,7 @@ def main() -> None:
     gng.to_csv(out_dir / "go_no_go.csv", index=False)
     iou_by_step(df, args.steps).to_csv(out_dir / "iou_by_step.csv")
     manifest = {
-        "train_run": args.train_run, "ckpt": args.ckpt, "ckpt_epoch": ckpt.get("epoch"), "samples_run": samples_run,
+        "train_run": args.train_run, "ckpt": args.ckpt, "ckpt_epoch": ckpt.get("epoch"), "samples_run": samples_run, "segmenter_backend": args.backend,
         "calib_run": args.calib_run, "method": args.method, "err_threshold": err_thr, "quality_threshold": q_thr,
         "thresholds_from": "calibration (held-out training images)" if args.calib_run and args.err_threshold is None
         and args.quality_threshold is None else "command line",
