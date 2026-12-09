@@ -1,0 +1,29 @@
+set,source,comparison,gain_fail_corrector_v1,gain_fail_corrector_v1_lo,gain_fail_corrector_v1_hi,recovery,recovery_lo,recovery_hi,v1_net_all,v1_net_all_lo,v1_net_all_hi
+coco_val v1 (synthetic-only),grounding_dino,large - small,0.0564,0.0312,0.0828,0.5278,0.3129,0.7535,0.0075,0.0014,0.0137
+coco_val v1 (synthetic-only),grounding_dino,large - medium,0.052,0.0241,0.0817,0.3991,0.1875,0.6344,0.006,-0.0001,0.0127
+coco_val v1 (synthetic-only),gt,large - small,0.0889,0.0525,0.1224,0.5814,0.3461,0.7975,0.0096,0.0027,0.0164
+coco_val v1 (synthetic-only),gt,large - medium,0.0779,0.0406,0.1126,0.4205,0.1881,0.6239,0.0092,0.0022,0.016
+coco_val v1 (synthetic-only),sam3_text,large - small,0.0471,0.0254,0.0708,0.4551,0.2682,0.6469,0.0068,0.0017,0.012
+coco_val v1 (synthetic-only),sam3_text,large - medium,0.0407,0.0182,0.065,0.34,0.1513,0.5325,0.0044,-0.0006,0.0095
+lvis_val_5000 seen,gt,large - small,0.0622,0.0284,0.0977,0.4161,0.2681,0.5522,-0.0003,-0.0036,0.0032
+lvis_val_5000 seen,gt,large - medium,0.0586,0.0241,0.0941,0.2769,0.1279,0.4284,-0.0036,-0.0068,-0.0003
+lvis_val_5000 unseen,gt,large - small,0.0362,0.0016,0.072,0.4192,0.2623,0.5736,-0.0146,-0.0204,-0.0092
+lvis_val_5000 unseen,gt,large - medium,0.0399,0.0044,0.0766,0.2147,0.0562,0.369,-0.0159,-0.0217,-0.0104
+coco_val v1 trained on real,gt,large - small,0.0559,0.0258,0.0876,0.1805,-0.0233,0.3792,0.0059,0.0009,0.0111
+coco_val v1 trained on real,gt,large - medium,0.0634,0.0308,0.0982,0.3589,0.1487,0.5843,0.0082,0.0031,0.0135
+coco_val v1 trained on real,grounding_dino,large - small,0.0497,0.0263,0.0753,0.4886,0.2779,0.7224,0.007,0.0013,0.0128
+coco_val v1 trained on real,grounding_dino,large - medium,0.0425,0.0177,0.07,0.3181,0.1199,0.5305,0.005,-0.0008,0.0111
+coco_val v1 trained on real,sam3_text,large - small,0.0459,0.0231,0.0697,0.4104,0.2238,0.6024,0.0079,0.0035,0.0127
+coco_val v1 trained on real,sam3_text,large - medium,0.0393,0.0162,0.0635,0.311,0.1189,0.4944,0.0059,0.0017,0.0102
+coco_val v1 trained on matched,gt,large - small,0.0579,0.0255,0.0881,0.2703,0.0527,0.4659,0.0041,-0.0021,0.01
+coco_val v1 trained on matched,gt,large - medium,0.0557,0.0242,0.0865,0.2888,0.1033,0.4597,0.0041,-0.0017,0.0095
+coco_val v1 trained on matched,grounding_dino,large - small,0.0356,0.0158,0.0568,0.3833,0.1849,0.6467,0.0073,0.003,0.012
+coco_val v1 trained on matched,grounding_dino,large - medium,0.0317,0.0116,0.053,0.2542,0.1034,0.419,0.0051,0.0015,0.0092
+coco_val v1 trained on matched,sam3_text,large - small,0.0263,0.0099,0.0442,0.2579,0.1063,0.4149,0.0048,0.0014,0.0084
+coco_val v1 trained on matched,sam3_text,large - medium,0.027,0.0098,0.0463,0.2476,0.0862,0.4202,0.0044,0.001,0.0079
+coco_val v1 trained on mixed,gt,large - small,0.0453,0.0139,0.0758,0.3474,0.1616,0.5198,0.0063,0.0013,0.0109
+coco_val v1 trained on mixed,gt,large - medium,0.0353,0.0038,0.0663,0.1836,-0.0047,0.3598,0.0036,-0.0015,0.0081
+coco_val v1 trained on mixed,grounding_dino,large - small,0.025,0.0045,0.0464,0.2029,0.0286,0.3819,0.0045,0.0006,0.0086
+coco_val v1 trained on mixed,grounding_dino,large - medium,0.0307,0.0097,0.0533,0.2578,0.0956,0.4373,0.0055,0.0017,0.0097
+coco_val v1 trained on mixed,sam3_text,large - small,0.0236,0.0089,0.0409,0.1983,0.0802,0.3234,0.0037,0.0012,0.0066
+coco_val v1 trained on mixed,sam3_text,large - medium,0.028,0.0122,0.0456,0.255,0.1167,0.4014,0.0051,0.0021,0.0084
